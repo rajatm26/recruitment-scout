@@ -449,10 +449,11 @@ async def generate_leads():
             lead = generate_mock_lead(dm, company, matching_job)
             leads.append(lead)
     
-    # Store leads
+    # Store leads (create copies)
     if leads:
         await db.leads.delete_many({})
-        await db.leads.insert_many(leads)
+        docs_to_insert = [{k: v for k, v in lead.items()} for lead in leads]
+        await db.leads.insert_many(docs_to_insert)
     
     return {"leads": leads, "total": len(leads)}
 
