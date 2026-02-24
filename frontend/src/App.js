@@ -104,7 +104,7 @@ function App() {
             <Route path="/decision-makers" element={<DecisionMakers />} />
             <Route path="/emails" element={<EmailGenerator />} />
             <Route path="/leads" element={<LeadsCRM />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
       </div>
