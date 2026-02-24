@@ -207,6 +207,10 @@ JOB_PLATFORMS = {
     "talenthubstaff": {
         "site": "talenthubstaff.com",
         "name": "TalentHubStaff"
+    },
+    "theirstack": {
+        "site": "theirstack.com",
+        "name": "TheirStack"
     }
 }
 
