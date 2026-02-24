@@ -9,8 +9,7 @@ import {
   Mail, 
   Database,
   TreeDeciduous,
-  Settings,
-  Download
+  Settings as SettingsIcon
 } from "lucide-react";
 
 // Pages
@@ -20,6 +19,7 @@ import Companies from "@/pages/Companies";
 import DecisionMakers from "@/pages/DecisionMakers";
 import EmailGenerator from "@/pages/EmailGenerator";
 import LeadsCRM from "@/pages/LeadsCRM";
+import Settings from "@/pages/Settings";
 
 const navItems = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard" },
