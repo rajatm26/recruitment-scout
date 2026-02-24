@@ -1,0 +1,300 @@
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { 
+  Search, 
+  RefreshCw, 
+  ExternalLink,
+  MapPin,
+  Calendar,
+  Briefcase,
+  Filter
+} from "lucide-react";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const JOB_TITLES = [
+  "Software Engineer",
+  "Backend Engineer",
+  "Frontend Engineer",
+  "Full Stack Developer",
+  "DevOps Engineer",
+  "Salesforce Developer",
+];
+
+const COUNTRIES = ["USA", "UK", "Germany"];
+
+const COMPANY_SIZES = [
+  { value: "all", label: "All Sizes" },
+  { value: "1-10", label: "1-10" },
+  { value: "11-50", label: "11-50" },
+  { value: "51-100", label: "51-100" },
+  { value: "101-200", label: "101-200" },
+];
+
+export default function JobSearch() {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(false);
+  
+  // Filters
+  const [selectedCountries, setSelectedCountries] = useState(["USA", "UK", "Germany"]);
+  const [companySize, setCompanySize] = useState("all");
+  const [jobCount, setJobCount] = useState(30);
+
+  const fetchJobs = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get(`${API}/jobs`);
+      setJobs(response.data.jobs || []);
+    } catch (error) {
+      console.error("Failed to fetch jobs:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+
+  const searchJobs = async () => {
+    setSearching(true);
+    try {
+      const params = new URLSearchParams();
+      selectedCountries.forEach(c => params.append('countries', c));
+      params.append('company_size', companySize);
+      params.append('count', jobCount.toString());
+      
+      const response = await axios.post(`${API}/jobs/search?${params.toString()}`);
+      setJobs(response.data.jobs || []);
+      toast.success(`Found ${response.data.total} job listings`);
+    } catch (error) {
+      toast.error("Search failed");
+      console.error(error);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const toggleCountry = (country) => {
+    setSelectedCountries(prev => 
+      prev.includes(country) 
+        ? prev.filter(c => c !== country)
+        : [...prev, country]
+    );
+  };
+
+  const platformColors = {
+    "LinkedIn Jobs": "bg-blue-100 text-blue-700",
+    "Indeed": "bg-purple-100 text-purple-700",
+    "Wellfound": "bg-green-100 text-green-700",
+    "RemoteOK": "bg-orange-100 text-orange-700",
+    "remoterocketship": "bg-pink-100 text-pink-700",
+  };
+
+  return (
+    <div className="page-content">
+      <div className="page-header mb-6 -mx-8 -mt-8 px-8 pt-6 pb-4 bg-white border-b border-border">
+        <h1 className="page-title" data-testid="job-search-title">Job Board Research</h1>
+        <p className="page-subtitle">
+          Find companies actively hiring remote engineers (buying signal)
+        </p>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white border border-border rounded-xl p-6 mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Filter className="w-4 h-4 text-muted-foreground" />
+          <span className="font-medium text-sm">Search Filters</span>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {/* Countries */}
+          <div>
+            <label className="text-sm font-medium mb-2 block">Target Countries</label>
+            <div className="space-y-2">
+              {COUNTRIES.map(country => (
+                <div key={country} className="flex items-center gap-2">
+                  <Checkbox
+                    id={country}
+                    checked={selectedCountries.includes(country)}
+                    onCheckedChange={() => toggleCountry(country)}
+                    data-testid={`filter-country-${country.toLowerCase()}`}
+                  />
+                  <label htmlFor={country} className="text-sm cursor-pointer">
+                    {country}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Company Size */}
+          <div>
+            <label className="text-sm font-medium mb-2 block">Company Size</label>
+            <Select value={companySize} onValueChange={setCompanySize}>
+              <SelectTrigger data-testid="filter-company-size">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COMPANY_SIZES.map(size => (
+                  <SelectItem key={size.value} value={size.value}>
+                    {size.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Job Count */}
+          <div>
+            <label className="text-sm font-medium mb-2 block">Results Count</label>
+            <Input
+              type="number"
+              value={jobCount}
+              onChange={(e) => setJobCount(parseInt(e.target.value) || 30)}
+              min={10}
+              max={100}
+              data-testid="filter-job-count"
+            />
+          </div>
+
+          {/* Search Button */}
+          <div className="flex items-end">
+            <Button 
+              onClick={searchJobs} 
+              disabled={searching || selectedCountries.length === 0}
+              className="w-full gap-2"
+              data-testid="search-jobs-btn"
+            >
+              {searching ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <Search className="w-4 h-4" />
+              )}
+              {searching ? "Searching..." : "Search Jobs"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Results Table */}
+      <div className="table-container">
+        <div className="table-header">
+          <h3 className="table-title" data-testid="jobs-count">
+            Job Listings ({jobs.length})
+          </h3>
+          <Button variant="ghost" size="sm" onClick={fetchJobs} disabled={loading}>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+
+        {jobs.length === 0 ? (
+          <div className="empty-state">
+            <Briefcase className="w-12 h-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">No job listings yet</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Click "Search Jobs" to find remote hiring opportunities
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table className="data-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[200px]">Company</TableHead>
+                  <TableHead className="w-[180px]">Job Title</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Tech Stack</TableHead>
+                  <TableHead>Posted</TableHead>
+                  <TableHead>Platform</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {jobs.map((job) => (
+                  <TableRow key={job.id} className="animate-fade-in">
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{job.company_name}</p>
+                        <p className="text-xs text-muted-foreground">{job.company_size} employees</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-medium">{job.job_title}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span className="text-sm">{job.location}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{job.country}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="tech-tags">
+                        {job.tech_stack?.slice(0, 3).map(tech => (
+                          <span key={tech} className="tech-tag">{tech}</span>
+                        ))}
+                        {job.tech_stack?.length > 3 && (
+                          <span className="tech-tag">+{job.tech_stack.length - 3}</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span className="text-sm">{job.posted_date}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`text-xs px-2 py-1 rounded ${platformColors[job.source_platform] || 'bg-gray-100'}`}>
+                        {job.source_platform}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => window.open(job.job_url, '_blank')}
+                        data-testid={`view-job-${job.id}`}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Info Banner */}
+      <div className="mt-6 p-4 bg-secondary rounded-xl">
+        <p className="text-sm text-secondary-foreground">
+          <strong>Demo Mode:</strong> Job listings are simulated. In production, this would integrate with 
+          LinkedIn Jobs, Indeed, Wellfound, RemoteOK, and remoterocketship APIs.
+        </p>
+      </div>
+    </div>
+  );
+}
