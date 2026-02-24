@@ -315,8 +315,8 @@ async def get_dashboard_stats():
 @api_router.post("/jobs/search")
 async def search_jobs(
     countries: List[str] = Query(default=["USA", "UK", "Germany"]),
-    job_titles: List[str] = Query(default=[]),
-    tech_stack: List[str] = Query(default=[]),
+    job_titles: List[str] = Query(default=None),
+    tech_stack: List[str] = Query(default=None),
     company_size: str = Query(default="all"),
     count: int = Query(default=30, ge=1, le=100)
 ):
