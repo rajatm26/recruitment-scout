@@ -65,11 +65,12 @@ export default function JobSearch() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [searchSource, setSearchSource] = useState("");
   
   // Filters
   const [selectedCountries, setSelectedCountries] = useState(["USA", "UK", "Germany"]);
-  const [companySize, setCompanySize] = useState("all");
-  const [jobCount, setJobCount] = useState(30);
+  const [selectedPlatforms, setSelectedPlatforms] = useState(PLATFORMS.map(p => p.key));
+  const [jobCount, setJobCount] = useState(20);
 
   const fetchJobs = async () => {
     setLoading(true);
@@ -92,12 +93,37 @@ export default function JobSearch() {
     try {
       const params = new URLSearchParams();
       selectedCountries.forEach(c => params.append('countries', c));
-      params.append('company_size', companySize);
+      selectedPlatforms.forEach(p => params.append('platforms', p));
       params.append('count', jobCount.toString());
+      params.append('use_google_search', 'true');
       
       const response = await axios.post(`${API}/jobs/search?${params.toString()}`);
       setJobs(response.data.jobs || []);
-      toast.success(`Found ${response.data.total} job listings`);
+      setSearchSource(response.data.source || "google_search");
+      toast.success(`Found ${response.data.total} job listings via ${response.data.source === 'google_search' ? 'Google Search' : 'Mock Data'}`);
+    } catch (error) {
+      toast.error("Search failed - using fallback data");
+      console.error(error);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const toggleCountry = (country) => {
+    setSelectedCountries(prev => 
+      prev.includes(country) 
+        ? prev.filter(c => c !== country)
+        : [...prev, country]
+    );
+  };
+
+  const togglePlatform = (platform) => {
+    setSelectedPlatforms(prev => 
+      prev.includes(platform) 
+        ? prev.filter(p => p !== platform)
+        : [...prev, platform]
+    );
+  };
     } catch (error) {
       toast.error("Search failed");
       console.error(error);
