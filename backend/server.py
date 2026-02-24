@@ -1364,6 +1364,609 @@ async def send_email(email_id: str):
             "placeholder": True
         }
 
+# ============== OLD DATA PROCESSING MODULE ==============
+
+import pandas as pd
+from fastapi import UploadFile, File, BackgroundTasks
+
+class OldCompanyRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    company_name: str
+    website: Optional[str] = None
+    industry: Optional[str] = None
+    location: Optional[str] = None
+    country: Optional[str] = None
+    company_size: Optional[str] = None
+    contact_name: Optional[str] = None
+    contact_email: Optional[str] = None
+    contact_role: Optional[str] = None
+    original_data: dict = {}
+    status: str = "pending"  # pending, processing, qualified, disqualified, error
+    qualification_reason: Optional[str] = None
+    is_hiring: bool = False
+    fits_icp: bool = False
+    hiring_signals: List[str] = []
+    processed_at: Optional[str] = None
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    source: str = "old_data"
+    remarks: str = "From legacy database upload"
+
+class BatchProcessingStatus(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    total_records: int = 0
+    processed_records: int = 0
+    qualified_records: int = 0
+    disqualified_records: int = 0
+    error_records: int = 0
+    daily_batch_size: int = 500
+    current_batch: int = 0
+    status: str = "idle"  # idle, running, paused, completed
+    started_at: Optional[str] = None
+    last_processed_at: Optional[str] = None
+    estimated_completion_days: float = 0
+    avg_processing_time_per_record: float = 0
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+@api_router.post("/old-data/upload")
+async def upload_old_data(file: UploadFile = File(...)):
+    """Upload Excel file with old company data"""
+    
+    if not file.filename.endswith(('.xlsx', '.xls', '.csv')):
+        raise HTTPException(status_code=400, detail="Please upload an Excel (.xlsx, .xls) or CSV file")
+    
+    try:
+        # Read the file
+        content = await file.read()
+        
+        if file.filename.endswith('.csv'):
+            import io
+            df = pd.read_csv(io.BytesIO(content))
+        else:
+            import io
+            df = pd.read_excel(io.BytesIO(content))
+        
+        # Clean column names
+        df.columns = df.columns.str.strip().str.lower().str.replace(' ', '_')
+        
+        # Map common column variations
+        column_mapping = {
+            'company': 'company_name',
+            'name': 'company_name',
+            'organization': 'company_name',
+            'org': 'company_name',
+            'url': 'website',
+            'site': 'website',
+            'domain': 'website',
+            'sector': 'industry',
+            'city': 'location',
+            'region': 'location',
+            'state': 'location',
+            'size': 'company_size',
+            'employees': 'company_size',
+            'headcount': 'company_size',
+            'contact': 'contact_name',
+            'person': 'contact_name',
+            'email': 'contact_email',
+            'mail': 'contact_email',
+            'title': 'contact_role',
+            'position': 'contact_role',
+            'role': 'contact_role',
+        }
+        
+        for old_col, new_col in column_mapping.items():
+            if old_col in df.columns and new_col not in df.columns:
+                df.rename(columns={old_col: new_col}, inplace=True)
+        
+        # Check for required column
+        if 'company_name' not in df.columns:
+            available_cols = ', '.join(df.columns.tolist())
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Could not find company name column. Available columns: {available_cols}"
+            )
+        
+        # Get existing company names to avoid duplicates
+        existing_companies = await db.old_companies.distinct("company_name")
+        existing_set = set([c.lower().strip() for c in existing_companies])
+        
+        # Also check main companies collection
+        main_companies = await db.companies.distinct("name")
+        existing_set.update([c.lower().strip() for c in main_companies])
+        
+        records_to_insert = []
+        duplicates_skipped = 0
+        
+        for _, row in df.iterrows():
+            company_name = str(row.get('company_name', '')).strip()
+            if not company_name or company_name.lower() == 'nan':
+                continue
+                
+            # Check for duplicates
+            if company_name.lower().strip() in existing_set:
+                duplicates_skipped += 1
+                continue
+            
+            existing_set.add(company_name.lower().strip())
+            
+            # Detect country from location
+            location = str(row.get('location', ''))
+            country = str(row.get('country', ''))
+            if not country or country.lower() == 'nan':
+                country = detect_country_from_location(location)
+            
+            record = {
+                "id": str(uuid.uuid4()),
+                "company_name": company_name,
+                "website": str(row.get('website', '')) if pd.notna(row.get('website')) else None,
+                "industry": str(row.get('industry', '')) if pd.notna(row.get('industry')) else None,
+                "location": location if location.lower() != 'nan' else None,
+                "country": country,
+                "company_size": str(row.get('company_size', '')) if pd.notna(row.get('company_size')) else None,
+                "contact_name": str(row.get('contact_name', '')) if pd.notna(row.get('contact_name')) else None,
+                "contact_email": str(row.get('contact_email', '')) if pd.notna(row.get('contact_email')) else None,
+                "contact_role": str(row.get('contact_role', '')) if pd.notna(row.get('contact_role')) else None,
+                "original_data": row.to_dict(),
+                "status": "pending",
+                "qualification_reason": None,
+                "is_hiring": False,
+                "fits_icp": False,
+                "hiring_signals": [],
+                "processed_at": None,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "source": "old_data",
+                "remarks": "From legacy database upload"
+            }
+            records_to_insert.append(record)
+        
+        # Insert records
+        if records_to_insert:
+            await db.old_companies.insert_many(records_to_insert)
+        
+        # Update or create batch status
+        batch_status = await db.batch_status.find_one({"type": "old_data_processing"})
+        total_pending = await db.old_companies.count_documents({"status": "pending"})
+        
+        if batch_status:
+            await db.batch_status.update_one(
+                {"type": "old_data_processing"},
+                {"$set": {
+                    "total_records": total_pending,
+                    "estimated_completion_days": total_pending / batch_status.get("daily_batch_size", 500)
+                }}
+            )
+        else:
+            await db.batch_status.insert_one({
+                "type": "old_data_processing",
+                "total_records": total_pending,
+                "processed_records": 0,
+                "qualified_records": 0,
+                "disqualified_records": 0,
+                "error_records": 0,
+                "daily_batch_size": 500,
+                "current_batch": 0,
+                "status": "idle",
+                "started_at": None,
+                "last_processed_at": None,
+                "estimated_completion_days": total_pending / 500,
+                "avg_processing_time_per_record": 0,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+        
+        return {
+            "message": "Upload successful",
+            "records_uploaded": len(records_to_insert),
+            "duplicates_skipped": duplicates_skipped,
+            "total_pending": total_pending,
+            "columns_detected": df.columns.tolist()
+        }
+        
+    except Exception as e:
+        logger.error(f"Upload error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+def detect_country_from_location(location: str) -> str:
+    """Detect country from location string"""
+    location_lower = location.lower()
+    
+    usa_indicators = ['usa', 'united states', 'us', 'america', 'california', 'new york', 
+                      'texas', 'florida', 'washington', 'boston', 'san francisco', 'seattle',
+                      'austin', 'denver', 'chicago', 'los angeles', 'atlanta', 'miami']
+    uk_indicators = ['uk', 'united kingdom', 'britain', 'england', 'london', 'manchester',
+                     'bristol', 'cambridge', 'edinburgh', 'birmingham', 'leeds', 'glasgow']
+    germany_indicators = ['germany', 'deutschland', 'berlin', 'munich', 'hamburg', 'frankfurt',
+                          'cologne', 'stuttgart', 'düsseldorf', 'köln', 'münchen']
+    
+    for indicator in usa_indicators:
+        if indicator in location_lower:
+            return "USA"
+    for indicator in uk_indicators:
+        if indicator in location_lower:
+            return "UK"
+    for indicator in germany_indicators:
+        if indicator in location_lower:
+            return "Germany"
+    
+    return "Unknown"
+
+async def check_company_hiring_via_google(company_name: str, website: str = None) -> dict:
+    """Check if a company is hiring via Google search"""
+    
+    search_queries = [
+        f'"{company_name}" hiring remote engineer',
+        f'"{company_name}" careers software developer',
+        f'site:linkedin.com/jobs "{company_name}"',
+    ]
+    
+    if website:
+        domain = website.replace('https://', '').replace('http://', '').split('/')[0]
+        search_queries.append(f'site:{domain} careers')
+    
+    hiring_signals = []
+    is_hiring = False
+    
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        for query in search_queries[:2]:  # Limit to avoid rate limiting
+            try:
+                search_url = f"https://www.google.com/search?q={quote_plus(query)}&num=5"
+                headers = {
+                    "User-Agent": ua.random,
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept-Language": "en-US,en;q=0.5",
+                }
+                
+                response = await client.get(search_url, headers=headers, follow_redirects=True)
+                
+                if response.status_code == 200:
+                    text = response.text.lower()
+                    
+                    # Check for hiring signals
+                    hiring_keywords = ['hiring', 'careers', 'job opening', 'we are looking', 
+                                      'join our team', 'open position', 'apply now', 'remote']
+                    
+                    for keyword in hiring_keywords:
+                        if keyword in text:
+                            hiring_signals.append(keyword)
+                            is_hiring = True
+                
+                await asyncio.sleep(random.uniform(0.5, 1.5))
+                
+            except Exception as e:
+                logger.warning(f"Google search error for {company_name}: {e}")
+                continue
+    
+    return {
+        "is_hiring": is_hiring,
+        "hiring_signals": list(set(hiring_signals))
+    }
+
+def check_company_fits_icp(company: dict) -> tuple:
+    """Check if company fits ICP criteria"""
+    
+    reasons = []
+    score = 0
+    
+    # Check country
+    country = company.get("country", "Unknown")
+    if country in ["USA", "UK", "Germany"]:
+        score += 1
+        reasons.append(f"Target country: {country}")
+    
+    # Check company size
+    size_str = str(company.get("company_size", "")).lower()
+    if any(s in size_str for s in ["1-10", "11-50", "51-100", "101-200", "small", "startup"]):
+        score += 1
+        reasons.append(f"Company size: {company.get('company_size', 'N/A')}")
+    elif not size_str or size_str == 'none':
+        score += 0.5  # Unknown size, partial credit
+        reasons.append("Company size: Unknown (assumed SMB)")
+    
+    # Check industry (product vs service)
+    industry = str(company.get("industry", "")).lower()
+    product_keywords = ["saas", "software", "tech", "product", "platform", "app", "ai", "ml",
+                       "fintech", "healthtech", "edtech", "ecommerce", "startup"]
+    service_keywords = ["consulting", "agency", "services", "outsourcing", "staffing"]
+    
+    is_product = any(kw in industry for kw in product_keywords)
+    is_service = any(kw in industry for kw in service_keywords)
+    
+    if is_product and not is_service:
+        score += 1
+        reasons.append(f"Product company: {company.get('industry', 'Tech')}")
+    elif not is_service:
+        score += 0.5
+        reasons.append("Industry: Could be product company")
+    
+    # Check website (has tech presence)
+    website = company.get("website", "")
+    if website and len(website) > 5:
+        score += 0.5
+        reasons.append("Has web presence")
+    
+    fits_icp = score >= 2
+    
+    return fits_icp, reasons, score
+
+async def process_old_company_batch(batch_size: int = 500):
+    """Process a batch of old companies"""
+    
+    # Get pending companies
+    pending = await db.old_companies.find(
+        {"status": "pending"}
+    ).limit(batch_size).to_list(batch_size)
+    
+    if not pending:
+        return {"message": "No pending companies to process", "processed": 0}
+    
+    processed = 0
+    qualified = 0
+    disqualified = 0
+    errors = 0
+    start_time = datetime.now(timezone.utc)
+    
+    for company in pending:
+        try:
+            # Check ICP fit
+            fits_icp, icp_reasons, icp_score = check_company_fits_icp(company)
+            
+            # Check hiring via Google
+            hiring_result = await check_company_hiring_via_google(
+                company["company_name"],
+                company.get("website")
+            )
+            
+            # Determine qualification
+            is_qualified = fits_icp and hiring_result["is_hiring"]
+            
+            # Build qualification reason
+            all_reasons = icp_reasons.copy()
+            if hiring_result["is_hiring"]:
+                all_reasons.append(f"Hiring signals: {', '.join(hiring_result['hiring_signals'][:3])}")
+            
+            qualification_reason = " | ".join(all_reasons) if is_qualified else "Does not meet criteria"
+            if not fits_icp:
+                qualification_reason = f"ICP score too low ({icp_score}/3)"
+            if not hiring_result["is_hiring"]:
+                qualification_reason += " | No hiring signals found"
+            
+            # Update company record
+            update_data = {
+                "status": "qualified" if is_qualified else "disqualified",
+                "qualification_reason": qualification_reason,
+                "is_hiring": hiring_result["is_hiring"],
+                "fits_icp": fits_icp,
+                "hiring_signals": hiring_result["hiring_signals"],
+                "processed_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.old_companies.update_one(
+                {"id": company["id"]},
+                {"$set": update_data}
+            )
+            
+            # If qualified, create a lead
+            if is_qualified:
+                qualified += 1
+                
+                # Create lead from old data
+                lead = {
+                    "id": str(uuid.uuid4()),
+                    "decision_maker_id": None,
+                    "decision_maker_name": company.get("contact_name") or "Unknown Contact",
+                    "role": company.get("contact_role") or "Decision Maker",
+                    "company_id": company["id"],
+                    "company_name": company["company_name"],
+                    "company_size": company.get("company_size") or "Unknown",
+                    "job_hiring_for": "Software Engineer (from hiring signals)",
+                    "tech_stack": [],
+                    "email": company.get("contact_email") or "",
+                    "linkedin_url": None,
+                    "source_job_url": None,
+                    "lead_score": "Warm",
+                    "status": "New",
+                    "personalization_notes": None,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "source": "old_data",
+                    "remarks": f"OLD DATA: {qualification_reason}",
+                    "old_company_id": company["id"]
+                }
+                
+                # Check for duplicate leads
+                existing_lead = await db.leads.find_one({
+                    "company_name": company["company_name"],
+                    "source": "old_data"
+                })
+                
+                if not existing_lead:
+                    await db.leads.insert_one(lead)
+            else:
+                disqualified += 1
+            
+            processed += 1
+            
+            # Rate limiting
+            await asyncio.sleep(random.uniform(0.3, 0.8))
+            
+        except Exception as e:
+            logger.error(f"Error processing company {company.get('company_name')}: {e}")
+            await db.old_companies.update_one(
+                {"id": company["id"]},
+                {"$set": {"status": "error", "qualification_reason": str(e)}}
+            )
+            errors += 1
+    
+    # Calculate processing time
+    end_time = datetime.now(timezone.utc)
+    processing_time = (end_time - start_time).total_seconds()
+    avg_time_per_record = processing_time / max(processed, 1)
+    
+    # Update batch status
+    batch_status = await db.batch_status.find_one({"type": "old_data_processing"})
+    if batch_status:
+        new_processed = batch_status.get("processed_records", 0) + processed
+        new_qualified = batch_status.get("qualified_records", 0) + qualified
+        new_disqualified = batch_status.get("disqualified_records", 0) + disqualified
+        new_errors = batch_status.get("error_records", 0) + errors
+        
+        total_pending = await db.old_companies.count_documents({"status": "pending"})
+        
+        # Adjust batch size based on performance
+        current_batch_size = batch_status.get("daily_batch_size", 500)
+        if avg_time_per_record < 1.0 and errors == 0:
+            new_batch_size = min(current_batch_size + 100, 2000)  # Increase if fast
+        elif avg_time_per_record > 3.0 or errors > processed * 0.1:
+            new_batch_size = max(current_batch_size - 100, 100)  # Decrease if slow/errors
+        else:
+            new_batch_size = current_batch_size
+        
+        await db.batch_status.update_one(
+            {"type": "old_data_processing"},
+            {"$set": {
+                "processed_records": new_processed,
+                "qualified_records": new_qualified,
+                "disqualified_records": new_disqualified,
+                "error_records": new_errors,
+                "current_batch": batch_status.get("current_batch", 0) + 1,
+                "daily_batch_size": new_batch_size,
+                "last_processed_at": datetime.now(timezone.utc).isoformat(),
+                "estimated_completion_days": total_pending / new_batch_size if new_batch_size > 0 else 0,
+                "avg_processing_time_per_record": avg_time_per_record,
+                "status": "completed" if total_pending == 0 else "idle"
+            }}
+        )
+    
+    return {
+        "processed": processed,
+        "qualified": qualified,
+        "disqualified": disqualified,
+        "errors": errors,
+        "processing_time_seconds": processing_time,
+        "avg_time_per_record": avg_time_per_record
+    }
+
+@api_router.post("/old-data/process-batch")
+async def trigger_batch_processing(batch_size: int = Query(default=None)):
+    """Manually trigger batch processing of old companies"""
+    
+    # Get current batch size from settings
+    batch_status = await db.batch_status.find_one({"type": "old_data_processing"})
+    if batch_size is None:
+        batch_size = batch_status.get("daily_batch_size", 500) if batch_status else 500
+    
+    # Update status to running
+    if batch_status:
+        await db.batch_status.update_one(
+            {"type": "old_data_processing"},
+            {"$set": {"status": "running", "started_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    try:
+        result = await process_old_company_batch(batch_size)
+        return result
+    except Exception as e:
+        logger.error(f"Batch processing error: {e}")
+        if batch_status:
+            await db.batch_status.update_one(
+                {"type": "old_data_processing"},
+                {"$set": {"status": "error"}}
+            )
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/old-data/status")
+async def get_old_data_status():
+    """Get status of old data processing"""
+    
+    batch_status = await db.batch_status.find_one({"type": "old_data_processing"}, {"_id": 0})
+    
+    # Get counts
+    total = await db.old_companies.count_documents({})
+    pending = await db.old_companies.count_documents({"status": "pending"})
+    qualified = await db.old_companies.count_documents({"status": "qualified"})
+    disqualified = await db.old_companies.count_documents({"status": "disqualified"})
+    errors = await db.old_companies.count_documents({"status": "error"})
+    
+    # Calculate progress
+    processed = total - pending
+    progress_percent = (processed / total * 100) if total > 0 else 0
+    
+    # Calculate ETA
+    batch_size = batch_status.get("daily_batch_size", 500) if batch_status else 500
+    days_remaining = pending / batch_size if batch_size > 0 else 0
+    
+    return {
+        "total_records": total,
+        "pending": pending,
+        "processed": processed,
+        "qualified": qualified,
+        "disqualified": disqualified,
+        "errors": errors,
+        "progress_percent": round(progress_percent, 2),
+        "daily_batch_size": batch_size,
+        "estimated_days_remaining": round(days_remaining, 1),
+        "avg_processing_time": batch_status.get("avg_processing_time_per_record", 0) if batch_status else 0,
+        "last_processed_at": batch_status.get("last_processed_at") if batch_status else None,
+        "status": batch_status.get("status", "idle") if batch_status else "idle"
+    }
+
+@api_router.get("/old-data/companies")
+async def get_old_companies(
+    status: str = Query(default="all"),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=50, ge=1, le=200)
+):
+    """Get old company records with pagination"""
+    
+    query = {} if status == "all" else {"status": status}
+    
+    skip = (page - 1) * limit
+    total = await db.old_companies.count_documents(query)
+    
+    companies = await db.old_companies.find(
+        query, 
+        {"_id": 0, "original_data": 0}
+    ).sort("processed_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {
+        "companies": companies,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": (total + limit - 1) // limit
+    }
+
+@api_router.get("/old-data/qualified-leads")
+async def get_qualified_leads_from_old_data():
+    """Get leads generated from old data"""
+    
+    leads = await db.leads.find(
+        {"source": "old_data"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(1000)
+    
+    return {"leads": leads, "total": len(leads)}
+
+@api_router.put("/old-data/batch-size")
+async def update_batch_size(new_size: int = Query(..., ge=100, le=5000)):
+    """Update daily batch size"""
+    
+    await db.batch_status.update_one(
+        {"type": "old_data_processing"},
+        {"$set": {"daily_batch_size": new_size}},
+        upsert=True
+    )
+    
+    return {"message": f"Batch size updated to {new_size}"}
+
+@api_router.delete("/old-data/reset")
+async def reset_old_data():
+    """Reset all old data (for testing)"""
+    
+    await db.old_companies.delete_many({})
+    await db.batch_status.delete_one({"type": "old_data_processing"})
+    await db.leads.delete_many({"source": "old_data"})
+    
+    return {"message": "Old data reset complete"}
+
 # Include the router in the main app
 app.include_router(api_router)
 
