@@ -574,7 +574,8 @@ Ashish"""
         }
         
         await db.emails.insert_one(email_doc)
-        del email_doc["_id"] if "_id" in email_doc else None
+        if "_id" in email_doc:
+            del email_doc["_id"]
         
         return email_doc
         
