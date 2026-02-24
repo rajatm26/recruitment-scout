@@ -49,6 +49,7 @@ export default function EmailGenerator() {
   const [editing, setEditing] = useState(false);
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
+  const [sending, setSending] = useState(false);
 
   const fetchLeads = async () => {
     try {
@@ -98,6 +99,28 @@ export default function EmailGenerator() {
       console.error(error);
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const sendEmailViaGmail = async (emailId) => {
+    setSending(true);
+    try {
+      await axios.post(`${API}/emails/${emailId}/send`);
+      toast.success("Email sent via Gmail!");
+      fetchEmails();
+      if (generatedEmail?.id === emailId) {
+        setGeneratedEmail({ ...generatedEmail, status: "Sent" });
+      }
+    } catch (error) {
+      if (error.response?.status === 400) {
+        toast.error("Please connect Gmail in Settings first");
+      } else if (error.response?.status === 401) {
+        toast.error("Gmail token expired. Please reconnect in Settings.");
+      } else {
+        toast.error("Failed to send email");
+      }
+    } finally {
+      setSending(false);
     }
   };
 
