@@ -73,7 +73,7 @@ function Sidebar() {
             className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
             data-testid="nav-settings"
           >
-            <Settings className="w-5 h-5" />
+            <SettingsIcon className="w-5 h-5" />
             <span>Settings</span>
           </NavLink>
         </div>
@@ -81,23 +81,15 @@ function Sidebar() {
       
       <div className="p-4 border-t border-border">
         <div className="bg-secondary rounded-lg p-3">
-          <p className="text-xs font-medium text-secondary-foreground">Demo Mode</p>
+          <p className="text-xs font-medium text-secondary-foreground">Configure Integrations</p>
           <p className="text-xs text-muted-foreground mt-1">
-            Using simulated data
+            Go to Settings to connect APIs
           </p>
         </div>
       </div>
     </aside>
   );
 }
-
-function SettingsPage() {
-  return (
-    <div className="page-content">
-      <div className="page-header mb-6 -mx-8 -mt-8 px-8 pt-6 pb-4 bg-white border-b border-border">
-        <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">Configure your growth agent</p>
-      </div>
       
       <div className="max-w-2xl">
         <div className="bg-white border border-border rounded-xl p-6 space-y-6">
