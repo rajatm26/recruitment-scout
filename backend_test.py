@@ -136,14 +136,8 @@ class AIGrowthAgentTester:
         success, response = self.run_test(
             "Search Specific Platform (LinkedIn)",
             "POST",
-            "jobs/search-platform",
-            200,
-            data={
-                "platform": "linkedin",
-                "job_title": "Software Engineer", 
-                "country": "USA",
-                "max_results": 3
-            }
+            "jobs/search-platform?platform=linkedin&job_title=Software Engineer&country=USA&max_results=3",
+            200
         )
         
         if success:
