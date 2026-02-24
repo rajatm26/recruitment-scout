@@ -378,6 +378,24 @@ export default function LeadsCRM() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
+                    <TableCell>
+                      {lead.source === "old_data" ? (
+                        <div>
+                          <span className="text-xs px-2 py-1 bg-amber-100 text-amber-700 rounded font-medium">
+                            OLD DATA
+                          </span>
+                          {lead.remarks && (
+                            <p className="text-xs text-muted-foreground mt-1 max-w-[150px] truncate" title={lead.remarks}>
+                              {lead.remarks.replace('OLD DATA: ', '')}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">
+                          Pipeline
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
