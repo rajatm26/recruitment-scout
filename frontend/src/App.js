@@ -9,7 +9,8 @@ import {
   Mail, 
   Database,
   TreeDeciduous,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  FileSpreadsheet
 } from "lucide-react";
 
 // Pages
@@ -20,6 +21,7 @@ import DecisionMakers from "@/pages/DecisionMakers";
 import EmailGenerator from "@/pages/EmailGenerator";
 import LeadsCRM from "@/pages/LeadsCRM";
 import Settings from "@/pages/Settings";
+import OldDataManager from "@/pages/OldDataManager";
 
 const navItems = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -28,6 +30,7 @@ const navItems = [
   { path: "/decision-makers", icon: Users, label: "Decision Makers" },
   { path: "/emails", icon: Mail, label: "Email Generator" },
   { path: "/leads", icon: Database, label: "Leads CRM" },
+  { path: "/old-data", icon: FileSpreadsheet, label: "Old Data" },
 ];
 
 function Sidebar() {
