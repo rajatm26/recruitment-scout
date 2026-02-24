@@ -872,6 +872,406 @@ async def run_full_pipeline(
         "summary": f"Successfully generated {leads_result['total']} leads from {jobs_result['total']} job postings"
     }
 
+# ============== SETTINGS & INTEGRATIONS ==============
+
+class SettingsUpdate(BaseModel):
+    apollo_api_key: Optional[str] = None
+    google_client_id: Optional[str] = None
+    google_client_secret: Optional[str] = None
+    linkedin_client_id: Optional[str] = None
+    linkedin_client_secret: Optional[str] = None
+
+@api_router.get("/settings")
+async def get_settings():
+    """Get current integration settings and status"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    
+    # Check Gmail OAuth status
+    gmail_token = await db.oauth_tokens.find_one({"provider": "gmail"}, {"_id": 0})
+    linkedin_token = await db.oauth_tokens.find_one({"provider": "linkedin"}, {"_id": 0})
+    
+    return {
+        "apollo": {
+            "configured": bool(settings and settings.get("apollo_api_key")),
+            "api_key_set": bool(settings and settings.get("apollo_api_key"))
+        },
+        "gmail": {
+            "configured": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) or bool(settings and settings.get("google_client_id")),
+            "connected": bool(gmail_token),
+            "email": gmail_token.get("email") if gmail_token else None
+        },
+        "linkedin": {
+            "configured": bool(LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET) or bool(settings and settings.get("linkedin_client_id")),
+            "connected": bool(linkedin_token),
+            "profile_name": linkedin_token.get("name") if linkedin_token else None
+        },
+        "openai": {
+            "configured": bool(EMERGENT_LLM_KEY),
+            "model": "gpt-5.2"
+        }
+    }
+
+@api_router.post("/settings")
+async def update_settings(settings: SettingsUpdate):
+    """Update integration settings"""
+    update_data = {}
+    
+    if settings.apollo_api_key is not None:
+        update_data["apollo_api_key"] = settings.apollo_api_key
+    if settings.google_client_id is not None:
+        update_data["google_client_id"] = settings.google_client_id
+    if settings.google_client_secret is not None:
+        update_data["google_client_secret"] = settings.google_client_secret
+    if settings.linkedin_client_id is not None:
+        update_data["linkedin_client_id"] = settings.linkedin_client_id
+    if settings.linkedin_client_secret is not None:
+        update_data["linkedin_client_secret"] = settings.linkedin_client_secret
+    
+    if update_data:
+        update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+        await db.settings.update_one(
+            {"type": "integrations"},
+            {"$set": update_data},
+            upsert=True
+        )
+    
+    return {"message": "Settings updated successfully"}
+
+# ============== GMAIL OAUTH ==============
+
+GMAIL_SCOPES = [
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "openid",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile"
+]
+
+@api_router.get("/oauth/gmail/login")
+async def gmail_oauth_login():
+    """Initiate Gmail OAuth flow"""
+    # Get credentials from DB or env
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    
+    client_id = (settings or {}).get("google_client_id") or GOOGLE_CLIENT_ID
+    
+    if not client_id:
+        raise HTTPException(status_code=400, detail="Google Client ID not configured")
+    
+    # Generate state for CSRF protection
+    state = str(uuid.uuid4())
+    await db.oauth_states.insert_one({
+        "state": state,
+        "provider": "gmail",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Build authorization URL
+    auth_url = (
+        "https://accounts.google.com/o/oauth2/v2/auth?"
+        f"client_id={client_id}&"
+        f"redirect_uri={GOOGLE_REDIRECT_URI}&"
+        f"response_type=code&"
+        f"scope={' '.join(GMAIL_SCOPES)}&"
+        f"state={state}&"
+        f"access_type=offline&"
+        f"prompt=consent"
+    )
+    
+    return {"auth_url": auth_url}
+
+@api_router.get("/oauth/gmail/callback")
+async def gmail_oauth_callback(code: str = None, state: str = None, error: str = None):
+    """Handle Gmail OAuth callback"""
+    if error:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?gmail_error={error}")
+    
+    # Verify state
+    state_doc = await db.oauth_states.find_one_and_delete({"state": state, "provider": "gmail"})
+    if not state_doc:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?gmail_error=invalid_state")
+    
+    # Get credentials
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    client_id = (settings or {}).get("google_client_id") or GOOGLE_CLIENT_ID
+    client_secret = (settings or {}).get("google_client_secret") or GOOGLE_CLIENT_SECRET
+    
+    # Exchange code for tokens
+    token_response = requests.post(
+        "https://oauth2.googleapis.com/token",
+        data={
+            "code": code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "grant_type": "authorization_code"
+        }
+    )
+    
+    if token_response.status_code != 200:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?gmail_error=token_exchange_failed")
+    
+    tokens = token_response.json()
+    
+    # Get user info
+    user_info_response = requests.get(
+        "https://www.googleapis.com/oauth2/v2/userinfo",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"}
+    )
+    user_info = user_info_response.json() if user_info_response.status_code == 200 else {}
+    
+    # Store tokens
+    await db.oauth_tokens.update_one(
+        {"provider": "gmail"},
+        {"$set": {
+            "provider": "gmail",
+            "access_token": tokens.get("access_token"),
+            "refresh_token": tokens.get("refresh_token"),
+            "expires_at": datetime.now(timezone.utc).timestamp() + tokens.get("expires_in", 3600),
+            "email": user_info.get("email"),
+            "name": user_info.get("name"),
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    
+    return RedirectResponse(f"{FRONTEND_URL}/settings?gmail_connected=true")
+
+@api_router.post("/oauth/gmail/disconnect")
+async def gmail_disconnect():
+    """Disconnect Gmail"""
+    await db.oauth_tokens.delete_one({"provider": "gmail"})
+    return {"message": "Gmail disconnected"}
+
+# ============== LINKEDIN OAUTH ==============
+
+@api_router.get("/oauth/linkedin/login")
+async def linkedin_oauth_login():
+    """Initiate LinkedIn OAuth flow"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    client_id = (settings or {}).get("linkedin_client_id") or LINKEDIN_CLIENT_ID
+    
+    if not client_id:
+        raise HTTPException(status_code=400, detail="LinkedIn Client ID not configured")
+    
+    state = str(uuid.uuid4())
+    await db.oauth_states.insert_one({
+        "state": state,
+        "provider": "linkedin",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    scopes = "openid profile email"
+    auth_url = (
+        "https://www.linkedin.com/oauth/v2/authorization?"
+        f"response_type=code&"
+        f"client_id={client_id}&"
+        f"redirect_uri={LINKEDIN_REDIRECT_URI}&"
+        f"state={state}&"
+        f"scope={scopes}"
+    )
+    
+    return {"auth_url": auth_url}
+
+@api_router.get("/oauth/linkedin/callback")
+async def linkedin_oauth_callback(code: str = None, state: str = None, error: str = None):
+    """Handle LinkedIn OAuth callback"""
+    if error:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?linkedin_error={error}")
+    
+    state_doc = await db.oauth_states.find_one_and_delete({"state": state, "provider": "linkedin"})
+    if not state_doc:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?linkedin_error=invalid_state")
+    
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    client_id = (settings or {}).get("linkedin_client_id") or LINKEDIN_CLIENT_ID
+    client_secret = (settings or {}).get("linkedin_client_secret") or LINKEDIN_CLIENT_SECRET
+    
+    token_response = requests.post(
+        "https://www.linkedin.com/oauth/v2/accessToken",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": LINKEDIN_REDIRECT_URI,
+            "client_id": client_id,
+            "client_secret": client_secret
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"}
+    )
+    
+    if token_response.status_code != 200:
+        return RedirectResponse(f"{FRONTEND_URL}/settings?linkedin_error=token_exchange_failed")
+    
+    tokens = token_response.json()
+    
+    # Get user profile
+    profile_response = requests.get(
+        "https://api.linkedin.com/v2/userinfo",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"}
+    )
+    profile = profile_response.json() if profile_response.status_code == 200 else {}
+    
+    await db.oauth_tokens.update_one(
+        {"provider": "linkedin"},
+        {"$set": {
+            "provider": "linkedin",
+            "access_token": tokens.get("access_token"),
+            "expires_at": datetime.now(timezone.utc).timestamp() + tokens.get("expires_in", 3600),
+            "email": profile.get("email"),
+            "name": profile.get("name"),
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    
+    return RedirectResponse(f"{FRONTEND_URL}/settings?linkedin_connected=true")
+
+@api_router.post("/oauth/linkedin/disconnect")
+async def linkedin_disconnect():
+    """Disconnect LinkedIn"""
+    await db.oauth_tokens.delete_one({"provider": "linkedin"})
+    return {"message": "LinkedIn disconnected"}
+
+# ============== APOLLO INTEGRATION ==============
+
+@api_router.post("/apollo/search-people")
+async def apollo_search_people(
+    company_name: str = Query(default=None),
+    job_titles: List[str] = Query(default=None),
+    locations: List[str] = Query(default=None),
+    per_page: int = Query(default=25)
+):
+    """Search people using Apollo API"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    api_key = (settings or {}).get("apollo_api_key") or APOLLO_API_KEY
+    
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Apollo API key not configured")
+    
+    search_data = {"per_page": per_page}
+    if company_name:
+        search_data["q_organization_name"] = company_name
+    if job_titles:
+        search_data["person_titles"] = job_titles
+    if locations:
+        search_data["person_locations"] = locations
+    
+    response = requests.post(
+        f"https://api.apollo.io/v1/people/search?api_key={api_key}",
+        json=search_data
+    )
+    
+    if response.status_code != 200:
+        raise HTTPException(status_code=response.status_code, detail="Apollo API error")
+    
+    return response.json()
+
+@api_router.post("/apollo/enrich-company")
+async def apollo_enrich_company(domain: str):
+    """Enrich company data using Apollo"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    api_key = (settings or {}).get("apollo_api_key") or APOLLO_API_KEY
+    
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Apollo API key not configured")
+    
+    response = requests.post(
+        f"https://api.apollo.io/v1/organizations/enrich?api_key={api_key}",
+        json={"domain": domain}
+    )
+    
+    if response.status_code != 200:
+        raise HTTPException(status_code=response.status_code, detail="Apollo API error")
+    
+    return response.json()
+
+# ============== SEND EMAIL VIA GMAIL ==============
+
+@api_router.post("/emails/{email_id}/send")
+async def send_email_via_gmail(email_id: str):
+    """Send email using connected Gmail account"""
+    import base64
+    from email.mime.text import MIMEText
+    
+    # Get email
+    email = await db.emails.find_one({"id": email_id}, {"_id": 0})
+    if not email:
+        raise HTTPException(status_code=404, detail="Email not found")
+    
+    # Get Gmail token
+    gmail_token = await db.oauth_tokens.find_one({"provider": "gmail"}, {"_id": 0})
+    if not gmail_token:
+        raise HTTPException(status_code=400, detail="Gmail not connected")
+    
+    # Check if token needs refresh
+    if gmail_token.get("expires_at", 0) < datetime.now(timezone.utc).timestamp():
+        # Refresh token
+        settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+        client_id = gmail_token.get("client_id") or (settings or {}).get("google_client_id") or GOOGLE_CLIENT_ID
+        client_secret = gmail_token.get("client_secret") or (settings or {}).get("google_client_secret") or GOOGLE_CLIENT_SECRET
+        
+        refresh_response = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "refresh_token": gmail_token.get("refresh_token"),
+                "grant_type": "refresh_token"
+            }
+        )
+        
+        if refresh_response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Gmail token expired. Please reconnect.")
+        
+        new_tokens = refresh_response.json()
+        await db.oauth_tokens.update_one(
+            {"provider": "gmail"},
+            {"$set": {
+                "access_token": new_tokens.get("access_token"),
+                "expires_at": datetime.now(timezone.utc).timestamp() + new_tokens.get("expires_in", 3600)
+            }}
+        )
+        gmail_token["access_token"] = new_tokens.get("access_token")
+    
+    # Create email message
+    message = MIMEText(email["body"])
+    message["to"] = email["to_email"]
+    message["subject"] = email["subject"]
+    
+    # Encode for Gmail API
+    raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode("utf-8")
+    
+    # Send via Gmail API
+    send_response = requests.post(
+        "https://www.googleapis.com/gmail/v1/users/me/messages/send",
+        headers={"Authorization": f"Bearer {gmail_token['access_token']}"},
+        json={"raw": raw_message}
+    )
+    
+    if send_response.status_code != 200:
+        raise HTTPException(status_code=send_response.status_code, detail="Failed to send email")
+    
+    # Update email status
+    await db.emails.update_one(
+        {"id": email_id},
+        {"$set": {
+            "status": "Sent",
+            "sent_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update lead status
+    await db.leads.update_one(
+        {"id": email["lead_id"]},
+        {"$set": {"status": "Contacted"}}
+    )
+    
+    return {"message": "Email sent successfully", "gmail_message_id": send_response.json().get("id")}
+
 # Include the router in the main app
 app.include_router(api_router)
 
