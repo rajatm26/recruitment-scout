@@ -1,24 +1,25 @@
+#!/usr/bin/env python3
 import requests
 import sys
-import json
 import time
 from datetime import datetime
 
-class AIGrowthAgentTester:
-    def __init__(self, base_url="https://oak-outreach-engine.preview.emergentagent.com"):
+class OakTreeAPITester:
+    def __init__(self, base_url="https://oak-outreach-engine.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
         self.test_results = []
 
-    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
+    def run_test(self, name, method, endpoint, expected_status=200, data=None, headers=None):
         """Run a single API test"""
-        url = f"{self.base_url}/api/{endpoint}"
+        url = f"{self.base_url}/{endpoint}"
         if headers is None:
             headers = {'Content-Type': 'application/json'}
 
         self.tests_run += 1
         print(f"\n🔍 Testing {name}...")
+        print(f"   {method} {endpoint}")
         
         try:
             if method == 'GET':
@@ -31,362 +32,189 @@ class AIGrowthAgentTester:
             success = response.status_code == expected_status
             if success:
                 self.tests_passed += 1
-                print(f"✅ Passed - Status: {response.status_code}")
+                print(f"✅ PASSED - Status: {response.status_code}")
+                
+                # Log response size for debugging
                 try:
-                    response_data = response.json()
-                    self.test_results.append({
-                        "test": name,
-                        "status": "PASSED",
-                        "response_code": response.status_code,
-                        "response_data": response_data
-                    })
-                    return success, response_data
+                    resp_json = response.json()
+                    if isinstance(resp_json, dict):
+                        if 'platforms' in resp_json:
+                            print(f"   📊 Found {len(resp_json['platforms'])} platforms")
+                        elif 'jobs' in resp_json:
+                            print(f"   📊 Found {len(resp_json['jobs'])} jobs")
+                        elif 'companies' in resp_json:
+                            print(f"   📊 Found {len(resp_json['companies'])} companies")
+                        elif 'total_records' in resp_json:
+                            print(f"   📊 Total records: {resp_json['total_records']}")
                 except:
-                    self.test_results.append({
-                        "test": name,
-                        "status": "PASSED",
-                        "response_code": response.status_code,
-                        "response_data": "Non-JSON response"
-                    })
-                    return success, {}
+                    pass
+                    
             else:
-                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
-                print(f"Response: {response.text[:200]}...")
-                self.test_results.append({
-                    "test": name,
-                    "status": "FAILED",
-                    "response_code": response.status_code,
-                    "response_data": response.text[:200]
-                })
-                return False, {}
+                print(f"❌ FAILED - Expected {expected_status}, got {response.status_code}")
+                try:
+                    error_detail = response.json()
+                    print(f"   Error: {error_detail}")
+                except:
+                    print(f"   Error: {response.text[:200]}")
 
-        except Exception as e:
-            print(f"❌ Failed - Error: {str(e)}")
+            result = {
+                "test": name,
+                "method": method,
+                "endpoint": endpoint,
+                "expected": expected_status,
+                "actual": response.status_code,
+                "passed": success
+            }
+            
+            self.test_results.append(result)
+            
+            return success, response.json() if success else {}
+
+        except requests.exceptions.Timeout:
+            print(f"❌ FAILED - Request timeout (30s)")
             self.test_results.append({
                 "test": name,
-                "status": "ERROR",
-                "error": str(e)
+                "method": method,
+                "endpoint": endpoint,
+                "expected": expected_status,
+                "actual": "TIMEOUT",
+                "passed": False
+            })
+            return False, {}
+        except Exception as e:
+            print(f"❌ FAILED - Error: {str(e)}")
+            self.test_results.append({
+                "test": name,
+                "method": method, 
+                "endpoint": endpoint,
+                "expected": expected_status,
+                "actual": f"ERROR: {str(e)}",
+                "passed": False
             })
             return False, {}
 
-    def test_job_platforms_endpoint(self):
-        """Test available job platforms endpoint"""
-        success, response = self.run_test(
-            "Get Available Job Platforms",
-            "GET",
-            "jobs/platforms",
-            200
-        )
-        
-        if success:
-            platforms = response.get('platforms', [])
-            print(f"   Found {len(platforms)} platforms:")
-            expected_platforms = ['linkedin', 'indeed', 'wellfound', 'remoteok', 'remoterocketship', 'eurotechjobs', 'talenthubstaff']
-            
-            for platform in platforms:
-                name = platform.get('name', 'Unknown')
-                key = platform.get('key', 'unknown')
-                print(f"     - {name} (key: {key})")
-                
-            # Check if all 7 expected platforms are present
-            platform_keys = [p.get('key') for p in platforms]
-            missing_platforms = [p for p in expected_platforms if p not in platform_keys]
-            if missing_platforms:
-                print(f"   ⚠️ Missing platforms: {missing_platforms}")
-            else:
-                print(f"   ✅ All 7 expected platforms present")
-        
-        return success, response
-
-    def test_job_search_google(self):
-        """Test job search via Google Search"""
-        success, response = self.run_test(
-            "Job Search via Google (Small batch)",
-            "POST",
-            "jobs/search",
-            200,
-            data={
-                "countries": ["USA"],
-                "platforms": ["linkedin", "indeed"],
-                "job_titles": ["Software Engineer"],
-                "use_google_search": True,
-                "count": 5
-            }
-        )
-        
-        if success:
-            jobs = response.get('jobs', [])
-            total = response.get('total', 0)
-            source = response.get('source', 'unknown')
-            platforms_searched = response.get('platforms_searched', [])
-            
-            print(f"   Jobs found: {total}")
-            print(f"   Data source: {source}")
-            print(f"   Platforms searched: {platforms_searched}")
-            
-            if jobs:
-                job = jobs[0]
-                print(f"   Sample job: {job.get('job_title', 'N/A')} at {job.get('company_name', 'N/A')}")
-                print(f"   Platform: {job.get('source_platform', 'N/A')}")
-        
-        return success, response
-
-    def test_job_search_specific_platform(self):
-        """Test searching specific platform"""
-        success, response = self.run_test(
-            "Search Specific Platform (LinkedIn)",
-            "POST",
-            "jobs/search-platform?platform=linkedin&job_title=Software Engineer&country=USA&max_results=3",
-            200
-        )
-        
-        if success:
-            jobs = response.get('jobs', [])
-            platform = response.get('platform', 'Unknown')
-            print(f"   Platform: {platform}")
-            print(f"   Jobs found: {len(jobs)}")
-        
-        return success, response
-
-    def test_settings_endpoint(self):
-        """Test settings GET endpoint for new integrations"""
-        success, response = self.run_test(
-            "Get Settings Status",
-            "GET",
-            "settings",
-            200
-        )
-        
-        if success:
-            print(f"   OpenAI configured: {response.get('openai', {}).get('configured', False)}")
-            print(f"   OpenAI model: {response.get('openai', {}).get('model', 'N/A')}")
-            print(f"   Apollo configured: {response.get('apollo', {}).get('configured', False)}")
-            print(f"   Email configured: {response.get('email', {}).get('configured', False)}")
-            print(f"   Job scraping configured: {response.get('job_scraping', {}).get('configured', False)}")
-            print(f"   Job scraping method: {response.get('job_scraping', {}).get('method', 'N/A')}")
-            
-            # Check job scraping platforms
-            platforms = response.get('job_scraping', {}).get('platforms', [])
-            if platforms:
-                print(f"   Job platforms: {', '.join(platforms)}")
-        
-        return success, response
-
-    def test_apollo_api_key_update(self):
-        """Test Apollo API key saving"""
-        test_key = "test_apollo_key_123456"
-        success, response = self.run_test(
-            "Save Apollo API Key",
-            "POST", 
-            "settings",
-            200,
-            data={"apollo_api_key": test_key}
-        )
-        return success, response
-
-    def test_smtp_credentials_update(self):
-        """Test SMTP credentials saving (placeholder mode)"""
-        success, response = self.run_test(
-            "Save SMTP Credentials",
-            "POST",
-            "settings", 
-            200,
-            data={
-                "smtp_email": "test@gmail.com",
-                "smtp_password": "test_app_password"
-            }
-        )
-        return success, response
-
-    def test_email_send_endpoint(self):
-        """Test email send endpoint (placeholder mode)"""
-        # First generate a lead and email
-        pipeline_success, _ = self.run_test(
-            "Run Pipeline for Email Test",
-            "POST",
-            "pipeline/run",
-            200,
-            data={"job_count": 5}
-        )
-        
-        if not pipeline_success:
-            print("   ⚠️ Pipeline failed, cannot test email send")
-            return False, {}
-            
-        # Get leads
-        leads_success, leads_response = self.run_test(
-            "Get Leads for Email Send Test",
-            "GET",
-            "leads",
-            200
-        )
-        
-        if not leads_success or not leads_response.get('leads'):
-            print("   ⚠️ No leads available, cannot test email send")
-            return False, {}
-            
-        lead = leads_response['leads'][0]
-        
-        # Generate email
-        email_success, email_response = self.run_test(
-            "Generate Email for Send Test",
-            "POST", 
-            "emails/generate",
-            200,
-            data={"lead_id": lead['id']}
-        )
-        
-        if not email_success:
-            print("   ⚠️ Email generation failed")
-            return False, {}
-            
-        email_id = email_response.get('id')
-        
-        # Test email send (placeholder)
-        success, response = self.run_test(
-            "Send Email (Placeholder Mode)",
-            "POST",
-            f"emails/{email_id}/send",
-            200
-        )
-        
-        if success:
-            placeholder = response.get('placeholder', False)
-            sent = response.get('sent', False)
-            message = response.get('message', '')
-            print(f"   Email send status: {message}")
-            print(f"   Placeholder mode: {placeholder}")
-            print(f"   Actually sent: {sent}")
-            
-        return success, response
-
-    # Removed OAuth endpoints - not part of current requirements
-
-    def test_dashboard_stats(self):
-        """Test dashboard stats to ensure core functionality still works"""
-        success, response = self.run_test(
-            "Dashboard Stats (Core Feature Check)",
-            "GET", 
-            "dashboard/stats",
-            200
-        )
-        
-        if success:
-            print(f"   Total leads: {response.get('total_leads', 0)}")
-            print(f"   Total companies: {response.get('total_companies', 0)}")
-        
-        return success, response
-
-    def test_pipeline_run(self):
-        """Test pipeline run to ensure main functionality works"""
-        success, response = self.run_test(
-            "Pipeline Run (Core Feature Check)",
-            "POST",
-            "pipeline/run", 
-            200,
-            data={}
-        )
-        
-        if success:
-            print(f"   Jobs found: {response.get('jobs_found', 0)}")
-            print(f"   Leads generated: {response.get('leads_generated', 0)}")
-        
-        return success, response
-
-    def test_email_generation_basics(self):
-        """Test basic email functionality"""
-        # First get some leads
-        success, leads_response = self.run_test(
-            "Get Leads for Email Test",
-            "GET",
-            "leads",
-            200
-        )
-        
-        if success and leads_response.get('leads'):
-            lead = leads_response['leads'][0]
-            success, email_response = self.run_test(
-                "Generate Email (Core AI Feature)",
-                "POST",
-                "emails/generate",
-                200,
-                data={
-                    "lead_id": lead['id'],
-                    "custom_prompt": "Test email generation"
-                }
-            )
-            
-            if success:
-                print(f"   Email generated for: {email_response.get('to_name', 'Unknown')}")
-                print(f"   Subject: {email_response.get('subject', 'No subject')[:50]}...")
-            
-            return success, email_response
-        
-        return False, {}
-
 def main():
-    print("🚀 Starting AI Growth Agent Integration Tests\n")
-    
-    tester = AIGrowthAgentTester()
-    
-    # Test job search functionality first
-    print("=" * 50)
-    print("TESTING JOB SEARCH FUNCTIONALITY")
-    print("=" * 50)
-    
-    tester.test_job_platforms_endpoint()
-    time.sleep(1)
-    tester.test_job_search_google()
-    time.sleep(2) # Rate limiting for Google
-    tester.test_job_search_specific_platform()
-    
-    # Test settings functionality
-    print("\n" + "=" * 50)
-    print("TESTING SETTINGS INTEGRATION")
-    print("=" * 50)
-    
-    tester.test_settings_endpoint()
-    tester.test_apollo_api_key_update()
-    tester.test_smtp_credentials_update()
-    
-    # Test core pipeline functionality
-    print("\n" + "=" * 50)
-    print("TESTING CORE PIPELINE")
-    print("=" * 50)
-    
-    tester.test_dashboard_stats()
-    tester.test_pipeline_run()
-    
-    # Test email functionality
-    print("\n" + "=" * 50)
-    print("TESTING EMAIL FEATURES")
-    print("=" * 50)
-    
-    tester.test_email_generation_basics()
-    tester.test_email_send_endpoint()
-    
-    # Print final results
-    print("\n" + "=" * 60)
-    print("FINAL TEST RESULTS")
+    print("🌳 Starting Oak Tree AI Growth Agent Backend Tests")
+    print(f"⏰ Started at: {datetime.now()}")
     print("=" * 60)
-    print(f"📊 Tests passed: {tester.tests_passed}/{tester.tests_run}")
     
-    if tester.tests_passed == tester.tests_run:
-        print("🎉 All tests passed!")
+    tester = OakTreeAPITester()
+    
+    # Core API Tests
+    print("\n📡 CORE API TESTS")
+    tester.run_test("API Root", "GET", "")
+    tester.run_test("Dashboard Stats", "GET", "dashboard/stats")
+    
+    # Job Platform Tests - Testing TheirStack inclusion
+    print("\n🔍 JOB PLATFORM TESTS (TheirStack Verification)")
+    success, platforms_data = tester.run_test("Get Job Platforms", "GET", "jobs/platforms")
+    
+    if success and platforms_data:
+        platforms = platforms_data.get('platforms', [])
+        platform_names = [p.get('name', '') for p in platforms]
+        theirstack_found = any('TheirStack' in name for name in platform_names)
+        
+        print(f"   🔍 Found platforms: {', '.join(platform_names)}")
+        print(f"   🎯 TheirStack included: {'✅ YES' if theirstack_found else '❌ NO'}")
+        
+        if len(platforms) == 8:
+            print(f"   ✅ Correct platform count: 8")
+        else:
+            print(f"   ❌ Expected 8 platforms, found {len(platforms)}")
+    
+    # Old Data Manager API Tests
+    print("\n📊 OLD DATA MANAGER TESTS")
+    tester.run_test("Old Data Status", "GET", "old-data/status")
+    tester.run_test("Old Data Companies", "GET", "old-data/companies?status=all&page=1&limit=10") 
+    
+    # Check if endpoints exist (will return method not allowed or proper response)
+    tester.run_test("Old Data Upload Endpoint", "POST", "old-data/upload", expected_status=422)  # 422 = validation error (no file)
+    tester.run_test("Old Data Process Batch", "POST", "old-data/process-batch", expected_status=200)
+    tester.run_test("Old Data Batch Size Update", "PUT", "old-data/batch-size?new_size=1000", expected_status=200)
+    
+    # Job Search Tests
+    print("\n🔍 JOB SEARCH TESTS")
+    tester.run_test("Get Jobs", "GET", "jobs")
+    tester.run_test("Search Jobs", "POST", "jobs/search", data={
+        "countries": ["USA"],
+        "use_google_search": False,  # Use mock data for faster testing
+        "count": 5
+    })
+    
+    # Company Tests
+    print("\n🏢 COMPANY TESTS") 
+    tester.run_test("Get Companies", "GET", "companies")
+    tester.run_test("Qualify Companies", "POST", "companies/qualify")
+    
+    # Decision Maker Tests
+    print("\n👥 DECISION MAKER TESTS")
+    tester.run_test("Get Decision Makers", "GET", "decision-makers")
+    tester.run_test("Identify Decision Makers", "POST", "decision-makers/identify")
+    
+    # Lead Tests
+    print("\n🎯 LEAD TESTS")
+    tester.run_test("Get Leads", "GET", "leads")
+    tester.run_test("Generate Leads", "POST", "leads/generate")
+    
+    # Email Tests
+    print("\n📧 EMAIL TESTS")
+    tester.run_test("Get Emails", "GET", "emails")
+    
+    # Pipeline Test
+    print("\n🚀 PIPELINE TESTS")
+    tester.run_test("Run Pipeline", "POST", "pipeline/run", data={
+        "countries": ["USA"],
+        "job_count": 5
+    })
+    
+    # Settings Tests
+    print("\n⚙️  SETTINGS TESTS")
+    tester.run_test("Get Settings", "GET", "settings")
+    
+    # Export Tests
+    print("\n📤 EXPORT TESTS")
+    tester.run_test("Export Leads CSV", "GET", "export/leads")
+    tester.run_test("Export Companies CSV", "GET", "export/companies")
+    
+    # Print Results Summary
+    print("\n" + "=" * 60)
+    print("🏆 TEST RESULTS SUMMARY")
+    print("=" * 60)
+    print(f"📊 Tests Run: {tester.tests_run}")
+    print(f"✅ Tests Passed: {tester.tests_passed}")
+    print(f"❌ Tests Failed: {tester.tests_run - tester.tests_passed}")
+    print(f"📈 Success Rate: {(tester.tests_passed / tester.tests_run * 100):.1f}%")
+    
+    # Show failed tests
+    failed_tests = [t for t in tester.test_results if not t['passed']]
+    if failed_tests:
+        print(f"\n❌ FAILED TESTS ({len(failed_tests)}):")
+        for test in failed_tests:
+            print(f"   • {test['test']}: Expected {test['expected']}, got {test['actual']}")
+    
+    # Key Features Check
+    print(f"\n🔍 KEY FEATURES VERIFICATION:")
+    
+    # Check TheirStack platform
+    theirstack_test = next((t for t in tester.test_results if t['test'] == 'Get Job Platforms'), None)
+    if theirstack_test and theirstack_test['passed']:
+        print("✅ Job platforms API working")
     else:
-        print("⚠️  Some tests failed - check details above")
+        print("❌ Job platforms API failed")
     
-    # Save detailed results
-    with open('/app/backend_test_results.json', 'w') as f:
-        json.dump({
-            "timestamp": datetime.now().isoformat(),
-            "tests_passed": tester.tests_passed,
-            "tests_run": tester.tests_run, 
-            "success_rate": round((tester.tests_passed / tester.tests_run) * 100, 1) if tester.tests_run > 0 else 0,
-            "detailed_results": tester.test_results
-        }, f, indent=2)
+    # Check Old Data APIs
+    old_data_tests = [t for t in tester.test_results if 'Old Data' in t['test']]
+    old_data_passed = sum(1 for t in old_data_tests if t['passed'])
+    print(f"{'✅' if old_data_passed >= 3 else '❌'} Old Data Manager APIs: {old_data_passed}/{len(old_data_tests)} working")
     
-    return 0 if tester.tests_passed >= (tester.tests_run * 0.7) else 1
+    # Check Core Pipeline
+    pipeline_tests = [t for t in tester.test_results if t['test'] in ['Run Pipeline', 'Get Jobs', 'Get Companies', 'Get Leads']]
+    pipeline_passed = sum(1 for t in pipeline_tests if t['passed'])
+    print(f"{'✅' if pipeline_passed >= 3 else '❌'} Core Pipeline: {pipeline_passed}/{len(pipeline_tests)} working")
+    
+    print(f"\n⏰ Completed at: {datetime.now()}")
+    
+    return 0 if tester.tests_passed == tester.tests_run else 1
 
 if __name__ == "__main__":
     sys.exit(main())
