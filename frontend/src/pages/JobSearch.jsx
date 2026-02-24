@@ -124,21 +124,6 @@ export default function JobSearch() {
         : [...prev, platform]
     );
   };
-    } catch (error) {
-      toast.error("Search failed");
-      console.error(error);
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const toggleCountry = (country) => {
-    setSelectedCountries(prev => 
-      prev.includes(country) 
-        ? prev.filter(c => c !== country)
-        : [...prev, country]
-    );
-  };
 
   const platformColors = {
     "LinkedIn Jobs": "bg-blue-100 text-blue-700",
@@ -146,6 +131,8 @@ export default function JobSearch() {
     "Wellfound": "bg-green-100 text-green-700",
     "RemoteOK": "bg-orange-100 text-orange-700",
     "remoterocketship": "bg-pink-100 text-pink-700",
+    "EuroTechJobs": "bg-cyan-100 text-cyan-700",
+    "TalentHubStaff": "bg-amber-100 text-amber-700",
   };
 
   return (
@@ -153,7 +140,7 @@ export default function JobSearch() {
       <div className="page-header mb-6 -mx-8 -mt-8 px-8 pt-6 pb-4 bg-white border-b border-border">
         <h1 className="page-title" data-testid="job-search-title">Job Board Research</h1>
         <p className="page-subtitle">
-          Find companies actively hiring remote engineers (buying signal)
+          Scrape real job listings via Google Search from multiple platforms
         </p>
       </div>
 
@@ -162,9 +149,13 @@ export default function JobSearch() {
         <div className="flex items-center gap-2 mb-4">
           <Filter className="w-4 h-4 text-muted-foreground" />
           <span className="font-medium text-sm">Search Filters</span>
+          <span className="ml-auto text-xs text-muted-foreground flex items-center gap-1">
+            <Globe className="w-3 h-3" />
+            Powered by Google Search
+          </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Countries */}
           <div>
             <label className="text-sm font-medium mb-2 block">Target Countries</label>
