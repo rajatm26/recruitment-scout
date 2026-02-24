@@ -51,6 +51,7 @@ const PLATFORMS = [
   { key: "remoterocketship", name: "remoterocketship" },
   { key: "eurotechjobs", name: "EuroTechJobs" },
   { key: "talenthubstaff", name: "TalentHubStaff" },
+  { key: "theirstack", name: "TheirStack" },
 ];
 
 const COMPANY_SIZES = [
