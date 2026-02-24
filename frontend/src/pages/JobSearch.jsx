@@ -327,10 +327,11 @@ export default function JobSearch() {
       </div>
 
       {/* Info Banner */}
-      <div className="mt-6 p-4 bg-secondary rounded-xl">
-        <p className="text-sm text-secondary-foreground">
-          <strong>Demo Mode:</strong> Job listings are simulated. In production, this would integrate with 
-          LinkedIn Jobs, Indeed, Wellfound, RemoteOK, and remoterocketship APIs.
+      <div className="mt-6 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+        <p className="text-sm text-foreground">
+          <strong>Real-Time Scraping:</strong> Job listings are scraped via Google Search from LinkedIn, Indeed, 
+          Wellfound, RemoteOK, remoterocketship, EuroTechJobs, and TalentHubStaff. Results may vary based on 
+          Google's rate limiting.
         </p>
       </div>
     </div>
