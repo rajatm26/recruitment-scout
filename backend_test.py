@@ -178,18 +178,92 @@ class AIGrowthAgentTester:
         
         return success, response
 
-    def test_google_credentials_update(self):
-        """Test Google OAuth credentials saving"""
+    def test_apollo_api_key_update(self):
+        """Test Apollo API key saving"""
+        test_key = "test_apollo_key_123456"
         success, response = self.run_test(
-            "Save Google Credentials",
+            "Save Apollo API Key",
+            "POST", 
+            "settings",
+            200,
+            data={"apollo_api_key": test_key}
+        )
+        return success, response
+
+    def test_smtp_credentials_update(self):
+        """Test SMTP credentials saving (placeholder mode)"""
+        success, response = self.run_test(
+            "Save SMTP Credentials",
             "POST",
             "settings", 
             200,
             data={
-                "google_client_id": "test_google_client_id",
-                "google_client_secret": "test_google_client_secret"
+                "smtp_email": "test@gmail.com",
+                "smtp_password": "test_app_password"
             }
         )
+        return success, response
+
+    def test_email_send_endpoint(self):
+        """Test email send endpoint (placeholder mode)"""
+        # First generate a lead and email
+        pipeline_success, _ = self.run_test(
+            "Run Pipeline for Email Test",
+            "POST",
+            "pipeline/run",
+            200,
+            data={"job_count": 5}
+        )
+        
+        if not pipeline_success:
+            print("   ⚠️ Pipeline failed, cannot test email send")
+            return False, {}
+            
+        # Get leads
+        leads_success, leads_response = self.run_test(
+            "Get Leads for Email Send Test",
+            "GET",
+            "leads",
+            200
+        )
+        
+        if not leads_success or not leads_response.get('leads'):
+            print("   ⚠️ No leads available, cannot test email send")
+            return False, {}
+            
+        lead = leads_response['leads'][0]
+        
+        # Generate email
+        email_success, email_response = self.run_test(
+            "Generate Email for Send Test",
+            "POST", 
+            "emails/generate",
+            200,
+            data={"lead_id": lead['id']}
+        )
+        
+        if not email_success:
+            print("   ⚠️ Email generation failed")
+            return False, {}
+            
+        email_id = email_response.get('id')
+        
+        # Test email send (placeholder)
+        success, response = self.run_test(
+            "Send Email (Placeholder Mode)",
+            "POST",
+            f"emails/{email_id}/send",
+            200
+        )
+        
+        if success:
+            placeholder = response.get('placeholder', False)
+            sent = response.get('sent', False)
+            message = response.get('message', '')
+            print(f"   Email send status: {message}")
+            print(f"   Placeholder mode: {placeholder}")
+            print(f"   Actually sent: {sent}")
+            
         return success, response
 
     def test_linkedin_credentials_update(self):
