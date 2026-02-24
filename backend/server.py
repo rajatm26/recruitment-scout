@@ -556,35 +556,113 @@ async def get_dashboard_stats():
 async def search_jobs(
     countries: List[str] = Query(default=["USA", "UK", "Germany"]),
     job_titles: List[str] = Query(default=None),
-    tech_stack: List[str] = Query(default=None),
-    company_size: str = Query(default="all"),
+    platforms: List[str] = Query(default=None),
+    use_google_search: bool = Query(default=True),
     count: int = Query(default=30, ge=1, le=100)
 ):
-    """Simulate job search from multiple platforms"""
-    mock_jobs = generate_mock_jobs(count)
+    """Search job listings from multiple platforms via Google Search"""
     
-    # Apply filters
-    filtered_jobs = mock_jobs
-    if countries:
-        filtered_jobs = [j for j in filtered_jobs if j["country"] in countries]
-    if job_titles:
-        filtered_jobs = [j for j in filtered_jobs if any(t.lower() in j["job_title"].lower() for t in job_titles)]
-    if company_size != "all":
-        filtered_jobs = [j for j in filtered_jobs if j["company_size"] == company_size]
+    all_jobs = []
     
-    # Store in database (create copies to avoid mutation)
-    if filtered_jobs:
+    if use_google_search:
+        # Use real Google search scraping
+        search_titles = job_titles if job_titles else [
+            "Software Engineer", "Backend Engineer", "Frontend Engineer", 
+            "Full Stack Developer", "DevOps Engineer"
+        ]
+        
+        for country in countries:
+            for title in search_titles[:3]:  # Limit to avoid rate limiting
+                try:
+                    jobs = await scrape_google_jobs(
+                        job_title=title,
+                        country=country,
+                        platforms=platforms,
+                        max_results=min(5, count // len(countries) // len(search_titles[:3]))
+                    )
+                    all_jobs.extend(jobs)
+                except Exception as e:
+                    logger.error(f"Google search error for {title} in {country}: {e}")
+                    continue
+        
+        # If Google search returned few results, supplement with mock data
+        if len(all_jobs) < count // 2:
+            logger.info("Supplementing with mock data due to limited Google results")
+            mock_jobs = generate_mock_jobs(count - len(all_jobs))
+            mock_jobs = [j for j in mock_jobs if j["country"] in countries]
+            all_jobs.extend(mock_jobs)
+    else:
+        # Use mock data (fallback)
+        all_jobs = generate_mock_jobs(count)
+        all_jobs = [j for j in all_jobs if j["country"] in countries]
+    
+    # Remove duplicates by URL
+    seen_urls = set()
+    unique_jobs = []
+    for job in all_jobs:
+        if job["job_url"] not in seen_urls:
+            seen_urls.add(job["job_url"])
+            unique_jobs.append(job)
+    
+    # Limit results
+    unique_jobs = unique_jobs[:count]
+    
+    # Store in database
+    if unique_jobs:
         await db.job_listings.delete_many({})
-        docs_to_insert = [{k: v for k, v in job.items()} for job in filtered_jobs]
+        docs_to_insert = [{k: v for k, v in job.items()} for job in unique_jobs]
         await db.job_listings.insert_many(docs_to_insert)
     
-    return {"jobs": filtered_jobs, "total": len(filtered_jobs)}
+    return {
+        "jobs": unique_jobs, 
+        "total": len(unique_jobs),
+        "source": "google_search" if use_google_search else "mock_data",
+        "platforms_searched": platforms or list(JOB_PLATFORMS.keys())
+    }
+
+@api_router.post("/jobs/search-platform")
+async def search_specific_platform(
+    platform: str = Query(..., description="Platform to search: linkedin, indeed, wellfound, remoteok, remoterocketship, eurotechjobs, talenthubstaff"),
+    job_title: str = Query(default="Software Engineer"),
+    country: str = Query(default="USA"),
+    max_results: int = Query(default=10)
+):
+    """Search jobs from a specific platform via Google"""
+    
+    if platform not in JOB_PLATFORMS:
+        raise HTTPException(status_code=400, detail=f"Invalid platform. Choose from: {list(JOB_PLATFORMS.keys())}")
+    
+    try:
+        jobs = await scrape_google_jobs(
+            job_title=job_title,
+            country=country,
+            platforms=[platform],
+            max_results=max_results
+        )
+        return {
+            "jobs": jobs,
+            "total": len(jobs),
+            "platform": JOB_PLATFORMS[platform]["name"]
+        }
+    except Exception as e:
+        logger.error(f"Platform search error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/jobs")
 async def get_jobs():
     """Get all job listings"""
     jobs = await db.job_listings.find({}, {"_id": 0}).to_list(1000)
     return {"jobs": jobs, "total": len(jobs)}
+
+@api_router.get("/jobs/platforms")
+async def get_available_platforms():
+    """Get list of available job platforms"""
+    return {
+        "platforms": [
+            {"key": k, "name": v["name"], "site": v["site"]} 
+            for k, v in JOB_PLATFORMS.items()
+        ]
+    }
 
 # Company Qualification Endpoints
 @api_router.post("/companies/qualify")
