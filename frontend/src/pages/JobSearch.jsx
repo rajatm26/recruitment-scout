@@ -176,32 +176,35 @@ export default function JobSearch() {
             </div>
           </div>
 
-          {/* Company Size */}
+          {/* Platforms */}
           <div>
-            <label className="text-sm font-medium mb-2 block">Company Size</label>
-            <Select value={companySize} onValueChange={setCompanySize}>
-              <SelectTrigger data-testid="filter-company-size">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COMPANY_SIZES.map(size => (
-                  <SelectItem key={size.value} value={size.value}>
-                    {size.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <label className="text-sm font-medium mb-2 block">Job Platforms</label>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {PLATFORMS.map(platform => (
+                <div key={platform.key} className="flex items-center gap-2">
+                  <Checkbox
+                    id={platform.key}
+                    checked={selectedPlatforms.includes(platform.key)}
+                    onCheckedChange={() => togglePlatform(platform.key)}
+                    data-testid={`filter-platform-${platform.key}`}
+                  />
+                  <label htmlFor={platform.key} className="text-xs cursor-pointer">
+                    {platform.name}
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Job Count */}
           <div>
-            <label className="text-sm font-medium mb-2 block">Results Count</label>
+            <label className="text-sm font-medium mb-2 block">Results per Country</label>
             <Input
               type="number"
               value={jobCount}
-              onChange={(e) => setJobCount(parseInt(e.target.value) || 30)}
-              min={10}
-              max={100}
+              onChange={(e) => setJobCount(parseInt(e.target.value) || 20)}
+              min={5}
+              max={50}
               data-testid="filter-job-count"
             />
           </div>
@@ -210,7 +213,7 @@ export default function JobSearch() {
           <div className="flex items-end">
             <Button 
               onClick={searchJobs} 
-              disabled={searching || selectedCountries.length === 0}
+              disabled={searching || selectedCountries.length === 0 || selectedPlatforms.length === 0}
               className="w-full gap-2"
               data-testid="search-jobs-btn"
             >
@@ -219,7 +222,7 @@ export default function JobSearch() {
               ) : (
                 <Search className="w-4 h-4" />
               )}
-              {searching ? "Searching..." : "Search Jobs"}
+              {searching ? "Scraping..." : "Search Jobs"}
             </Button>
           </div>
         </div>
@@ -228,9 +231,16 @@ export default function JobSearch() {
       {/* Results Table */}
       <div className="table-container">
         <div className="table-header">
-          <h3 className="table-title" data-testid="jobs-count">
-            Job Listings ({jobs.length})
-          </h3>
+          <div className="flex items-center gap-3">
+            <h3 className="table-title" data-testid="jobs-count">
+              Job Listings ({jobs.length})
+            </h3>
+            {searchSource && (
+              <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                {searchSource === "google_search" ? "Real Data" : "Mock Data"}
+              </span>
+            )}
+          </div>
           <Button variant="ghost" size="sm" onClick={fetchJobs} disabled={loading}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
