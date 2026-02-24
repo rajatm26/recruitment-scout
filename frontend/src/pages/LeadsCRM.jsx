@@ -134,7 +134,7 @@ export default function LeadsCRM() {
     }
   };
 
-  const LeadScoreBadge = ({ score, onClick }) => {
+  const LeadScoreBadge = ({ score }) => {
     const config = {
       Hot: { icon: Flame, class: "hot", color: "text-orange-500" },
       Warm: { icon: ThermometerSun, class: "warm", color: "text-yellow-600" },
@@ -143,13 +143,10 @@ export default function LeadsCRM() {
     const { icon: Icon, class: className, color } = config[score] || config.Warm;
     
     return (
-      <button 
-        onClick={onClick}
-        className={`score-badge ${className} cursor-pointer hover:opacity-80 transition-opacity`}
-      >
+      <span className={`score-badge ${className} cursor-pointer hover:opacity-80 transition-opacity`}>
         <Icon className={`w-3 h-3 ${color}`} />
         {score}
-      </button>
+      </span>
     );
   };
 
