@@ -69,20 +69,88 @@ class AIGrowthAgentTester:
             })
             return False, {}
 
-    def test_settings_endpoint(self):
-        """Test settings GET endpoint"""
+    def test_job_platforms_endpoint(self):
+        """Test available job platforms endpoint"""
         success, response = self.run_test(
-            "Get Settings Status",
+            "Get Available Job Platforms",
             "GET",
-            "settings",
+            "jobs/platforms",
             200
         )
         
         if success:
-            print(f"   OpenAI configured: {response.get('openai', {}).get('configured', False)}")
-            print(f"   Apollo configured: {response.get('apollo', {}).get('configured', False)}")
-            print(f"   Gmail configured: {response.get('gmail', {}).get('configured', False)}")
-            print(f"   LinkedIn configured: {response.get('linkedin', {}).get('configured', False)}")
+            platforms = response.get('platforms', [])
+            print(f"   Found {len(platforms)} platforms:")
+            expected_platforms = ['linkedin', 'indeed', 'wellfound', 'remoteok', 'remoterocketship', 'eurotechjobs', 'talenthubstaff']
+            
+            for platform in platforms:
+                name = platform.get('name', 'Unknown')
+                key = platform.get('key', 'unknown')
+                print(f"     - {name} (key: {key})")
+                
+            # Check if all 7 expected platforms are present
+            platform_keys = [p.get('key') for p in platforms]
+            missing_platforms = [p for p in expected_platforms if p not in platform_keys]
+            if missing_platforms:
+                print(f"   ⚠️ Missing platforms: {missing_platforms}")
+            else:
+                print(f"   ✅ All 7 expected platforms present")
+        
+        return success, response
+
+    def test_job_search_google(self):
+        """Test job search via Google Search"""
+        success, response = self.run_test(
+            "Job Search via Google (Small batch)",
+            "POST",
+            "jobs/search",
+            200,
+            data={
+                "countries": ["USA"],
+                "platforms": ["linkedin", "indeed"],
+                "job_titles": ["Software Engineer"],
+                "use_google_search": True,
+                "count": 5
+            }
+        )
+        
+        if success:
+            jobs = response.get('jobs', [])
+            total = response.get('total', 0)
+            source = response.get('source', 'unknown')
+            platforms_searched = response.get('platforms_searched', [])
+            
+            print(f"   Jobs found: {total}")
+            print(f"   Data source: {source}")
+            print(f"   Platforms searched: {platforms_searched}")
+            
+            if jobs:
+                job = jobs[0]
+                print(f"   Sample job: {job.get('job_title', 'N/A')} at {job.get('company_name', 'N/A')}")
+                print(f"   Platform: {job.get('source_platform', 'N/A')}")
+        
+        return success, response
+
+    def test_job_search_specific_platform(self):
+        """Test searching specific platform"""
+        success, response = self.run_test(
+            "Search Specific Platform (LinkedIn)",
+            "POST",
+            "jobs/search-platform",
+            200,
+            data={
+                "platform": "linkedin",
+                "job_title": "Software Engineer", 
+                "country": "USA",
+                "max_results": 3
+            }
+        )
+        
+        if success:
+            jobs = response.get('jobs', [])
+            platform = response.get('platform', 'Unknown')
+            print(f"   Platform: {platform}")
+            print(f"   Jobs found: {len(jobs)}")
         
         return success, response
 
