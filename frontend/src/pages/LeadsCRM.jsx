@@ -305,15 +305,18 @@ export default function LeadsCRM() {
                   <TableHead>Tech Stack</TableHead>
                   <TableHead>Score</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Source</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {leads.map((lead) => (
-                  <TableRow key={lead.id} className="animate-fade-in">
+                  <TableRow key={lead.id} className={`animate-fade-in ${lead.source === 'old_data' ? 'bg-amber-50/50' : ''}`}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                          lead.source === 'old_data' ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'
+                        }`}>
                           {lead.decision_maker_name.split(' ').map(n => n[0]).join('')}
                         </div>
                         <div>
