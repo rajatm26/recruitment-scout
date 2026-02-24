@@ -332,10 +332,11 @@ async def search_jobs(
     if company_size != "all":
         filtered_jobs = [j for j in filtered_jobs if j["company_size"] == company_size]
     
-    # Store in database
+    # Store in database (create copies to avoid mutation)
     if filtered_jobs:
         await db.job_listings.delete_many({})
-        await db.job_listings.insert_many(filtered_jobs)
+        docs_to_insert = [{k: v for k, v in job.items()} for job in filtered_jobs]
+        await db.job_listings.insert_many(docs_to_insert)
     
     return {"jobs": filtered_jobs, "total": len(filtered_jobs)}
 
