@@ -1,9 +1,10 @@
 import requests
 import sys
 import json
+import time
 from datetime import datetime
 
-class SettingsIntegrationTester:
+class AIGrowthAgentTester:
     def __init__(self, base_url="https://oak-outreach-engine.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
