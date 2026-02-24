@@ -107,6 +107,7 @@ function App() {
             <Route path="/decision-makers" element={<DecisionMakers />} />
             <Route path="/emails" element={<EmailGenerator />} />
             <Route path="/leads" element={<LeadsCRM />} />
+            <Route path="/old-data" element={<OldDataManager />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
