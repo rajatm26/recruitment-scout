@@ -90,57 +90,6 @@ function Sidebar() {
     </aside>
   );
 }
-      
-      <div className="max-w-2xl">
-        <div className="bg-white border border-border rounded-xl p-6 space-y-6">
-          <div>
-            <h3 className="font-semibold mb-2" style={{ fontFamily: 'Outfit, sans-serif' }}>
-              Integration Status
-            </h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                <span className="text-sm">OpenAI GPT-5.2</span>
-                <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">Connected</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                <span className="text-sm">Apollo (Demo)</span>
-                <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded">Simulated</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                <span className="text-sm">Gmail SMTP</span>
-                <span className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded">Not Configured</span>
-              </div>
-            </div>
-          </div>
-          
-          <div>
-            <h3 className="font-semibold mb-2" style={{ fontFamily: 'Outfit, sans-serif' }}>
-              ICP Criteria
-            </h3>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              <li>• Product companies preferred</li>
-              <li>• 1-200 employees</li>
-              <li>• Tech-first organization</li>
-              <li>• Hiring remotely</li>
-              <li>• Growth or funding signals present</li>
-            </ul>
-          </div>
-          
-          <div>
-            <h3 className="font-semibold mb-2" style={{ fontFamily: 'Outfit, sans-serif' }}>
-              Target Regions
-            </h3>
-            <div className="flex gap-2">
-              <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">USA</span>
-              <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">UK</span>
-              <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">Germany</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function App() {
   return (
