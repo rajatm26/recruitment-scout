@@ -747,7 +747,8 @@ async def _run_job_search(countries: List[str], count: int):
     
     if filtered_jobs:
         await db.job_listings.delete_many({})
-        await db.job_listings.insert_many(filtered_jobs)
+        docs_to_insert = [{k: v for k, v in job.items()} for job in filtered_jobs]
+        await db.job_listings.insert_many(docs_to_insert)
     
     return {"jobs": filtered_jobs, "total": len(filtered_jobs)}
 
@@ -762,7 +763,8 @@ async def _qualify_companies_internal():
     
     if companies:
         await db.companies.delete_many({})
-        await db.companies.insert_many(companies)
+        docs_to_insert = [{k: v for k, v in c.items()} for c in companies]
+        await db.companies.insert_many(docs_to_insert)
     
     qualified = [c for c in companies if c["qualification_status"] == "Qualified"]
     
@@ -788,7 +790,8 @@ async def _identify_dms_internal():
     
     if decision_makers:
         await db.decision_makers.delete_many({})
-        await db.decision_makers.insert_many(decision_makers)
+        docs_to_insert = [{k: v for k, v in dm.items()} for dm in decision_makers]
+        await db.decision_makers.insert_many(docs_to_insert)
     
     verified = [dm for dm in decision_makers if dm["is_verified"]]
     
