@@ -175,7 +175,7 @@ export default function Settings() {
               Scrapes job listings from multiple platforms via Google Search. No API keys required.
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship", "EuroTechJobs", "TalentHubStaff"].map(platform => (
+              {["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship", "EuroTechJobs", "TalentHubStaff", "TheirStack"].map(platform => (
                 <div key={platform} className="flex items-center gap-2 text-xs bg-muted/50 rounded px-2 py-1.5">
                   <Globe className="w-3 h-3 text-muted-foreground" />
                   <span>{platform}</span>
