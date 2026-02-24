@@ -1,0 +1,158 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "Oak Tree Software",
+      "persona": "The Anti-AI Designer",
+      "archetype": "Organic & Earthy (Professional Growth Variant)",
+      "vibe": "Stable, Intelligent, Data-Driven, Growth-Oriented",
+      "core_values": ["Clarity", "Density", "Trust", "Momentum"]
+    },
+    "typography": {
+      "font_family": {
+        "heading": "Outfit, sans-serif",
+        "body": "Inter, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+        "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+        "h3": "text-2xl font-medium",
+        "body_large": "text-lg leading-relaxed",
+        "body": "text-base leading-normal",
+        "small": "text-sm font-medium text-muted-foreground",
+        "tiny": "text-xs font-semibold tracking-wider uppercase"
+      },
+      "rules": [
+        "Headings must use 'Outfit' with tight tracking.",
+        "Data tables must use 'Inter' with tabular-nums feature for alignment.",
+        "Status labels and tags must use uppercase tiny font.",
+        "Never use Inter for H1-H2."
+      ]
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "hsl(145, 60%, 20%)",
+          "foreground": "hsl(0, 0%, 100%)",
+          "description": "Deep Forest Green - Trust & Growth"
+        },
+        "secondary": {
+          "DEFAULT": "hsl(140, 30%, 96%)",
+          "foreground": "hsl(145, 60%, 20%)",
+          "description": "Pale Mint/Sage - Backgrounds & Soft Accents"
+        },
+        "accent": {
+          "DEFAULT": "hsl(24, 90%, 55%)",
+          "foreground": "hsl(0, 0%, 100%)",
+          "description": "Burnt Orange - Hot Leads & Actions"
+        },
+        "background": "hsl(0, 0%, 100%)",
+        "foreground": "hsl(145, 40%, 10%)",
+        "muted": "hsl(210, 40%, 96.1%)",
+        "muted_foreground": "hsl(215.4, 16.3%, 46.9%)",
+        "border": "hsl(214.3, 31.8%, 91.4%)",
+        "card": "hsl(0, 0%, 100%)"
+      },
+      "usage": [
+        "Use Primary Green for main CTAs and active states.",
+        "Use Secondary Sage for sidebar backgrounds and selected item backgrounds.",
+        "Use Accent Orange ONLY for 'Hot' leads or critical alerts.",
+        "Backgrounds should be White (Cards) or Muted Grey (App Background) to create depth."
+      ]
+    },
+    "layout": {
+      "spacing_scale": ["p-1", "p-2", "p-4", "p-6", "p-8", "p-12", "p-16", "p-24", "p-32"],
+      "containers": {
+        "dashboard_grid": "grid grid-cols-1 md:grid-cols-12 gap-6",
+        "card": "bg-card border border-border/60 shadow-sm rounded-xl p-6",
+        "section": "py-12 md:py-24"
+      },
+      "strategies": [
+        "Bento Grid for Dashboard Overview (Mix of col-span-4, col-span-8).",
+        "Dense Tables for Lists (p-3 cell padding, border-b only).",
+        "Sidebar Navigation for main app structure (w-64 fixed).",
+        "Right-aligned actions in headers."
+      ]
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md rounded-md px-4 py-2 text-sm font-medium transition-all",
+        "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-md px-4 py-2 text-sm font-medium transition-all",
+        "ghost": "hover:bg-accent/10 hover:text-accent rounded-md px-4 py-2 text-sm font-medium transition-colors"
+      },
+      "inputs": {
+        "default": "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+      },
+      "cards": {
+        "stats": "relative overflow-hidden rounded-xl border bg-card p-6 shadow-sm hover:shadow-md transition-shadow",
+        "feature": "group relative overflow-hidden rounded-2xl border bg-gradient-to-b from-card to-secondary/20 p-8"
+      },
+      "tables": {
+        "container": "w-full overflow-hidden rounded-lg border bg-card text-sm shadow-sm",
+        "header": "bg-muted/50 font-medium text-muted-foreground [&>tr]:border-b",
+        "row": "hover:bg-muted/50 transition-colors [&>td]:p-4"
+      }
+    },
+    "visual_enhancers": {
+      "shadows": {
+        "soft": "0 2px 10px rgba(0,0,0,0.03)",
+        "hover": "0 10px 30px -10px rgba(26, 77, 46, 0.15)"
+      },
+      "borders": {
+        "subtle": "1px solid hsl(var(--border))",
+        "active": "1px solid hsl(var(--primary))"
+      },
+      "textures": [
+        "Subtle grain on marketing backgrounds.",
+        "Glassmorphism on sticky headers (backdrop-blur-md bg-white/80)."
+      ]
+    },
+    "motion": {
+      "hover": "transition-all duration-200 ease-in-out hover:-translate-y-0.5",
+      "enter": "animate-in fade-in slide-in-from-bottom-4 duration-500",
+      "sidebar": "transition-all duration-300 ease-in-out"
+    },
+    "assets": {
+      "images": {
+        "hero_bg": "https://images.unsplash.com/photo-1760561148865-c6efe73a756a?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "login_bg": "https://images.unsplash.com/photo-1573385409557-a72d0168681f?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "empty_state_office": "https://images.pexels.com/photos/260689/pexels-photo-260689.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "abstract_growth": "https://images.unsplash.com/photo-1689794374946-d9ad59232ded?crop=entropy&cs=srgb&fm=jpg&q=85"
+      },
+      "icons": {
+        "library": "lucide-react",
+        "style": "Stroke width 1.5px, size 18px or 20px for controls."
+      }
+    },
+    "libraries": {
+      "charts": "Recharts (via Shadcn)",
+      "tables": "TanStack Table (via Shadcn)",
+      "forms": "React Hook Form + Zod",
+      "animations": "Framer Motion (for complex transitions), Tailwind Animate (for simple)",
+      "date": "date-fns"
+    }
+  },
+  "instructions_to_main_agent": {
+    "workflow": [
+      "1. Setup Tailwind config with the 'colors' and 'fonts' defined above.",
+      "2. Create the Layout Shell (Sidebar + Header + Main Content Area).",
+      "3. Implement the Dashboard Overview using the Bento Grid strategy.",
+      "4. Build the core 'Leads' table with sorting/filtering.",
+      "5. Implement the 'Email Generator' using a split-screen layout (Inputs left, Preview right).",
+      "6. Use 'sonner' for all notifications."
+    ],
+    "critical_rules": [
+      "DO NOT make everything a Card. Use whitespace to separate content where possible.",
+      "Ensure all inputs have 'data-testid' attributes.",
+      "Use the defined Primary Green, do not revert to Blue.",
+      "Keep the interface dense for data, but airy for reading."
+    ]
+  },
+  "universal_guidelines": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this.",
+    "Don't make generic centered layouts.",
+    "Create depth through layered design elements.",
+    "Every interaction needs micro-animations.",
+    "Use 2-3x more spacing than feels comfortable."
+  ]
+}
