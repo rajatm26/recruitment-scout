@@ -822,7 +822,8 @@ async def _generate_leads_internal():
     
     if leads:
         await db.leads.delete_many({})
-        await db.leads.insert_many(leads)
+        docs_to_insert = [{k: v for k, v in lead.items()} for lead in leads]
+        await db.leads.insert_many(docs_to_insert)
     
     return {"leads": leads, "total": len(leads)}
 
