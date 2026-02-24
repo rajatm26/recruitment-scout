@@ -154,16 +154,28 @@ class AIGrowthAgentTester:
         
         return success, response
 
-    def test_apollo_api_key_update(self):
-        """Test Apollo API key saving"""
-        test_key = "test_apollo_key_123456"
+    def test_settings_endpoint(self):
+        """Test settings GET endpoint for new integrations"""
         success, response = self.run_test(
-            "Save Apollo API Key",
-            "POST", 
+            "Get Settings Status",
+            "GET",
             "settings",
-            200,
-            data={"apollo_api_key": test_key}
+            200
         )
+        
+        if success:
+            print(f"   OpenAI configured: {response.get('openai', {}).get('configured', False)}")
+            print(f"   OpenAI model: {response.get('openai', {}).get('model', 'N/A')}")
+            print(f"   Apollo configured: {response.get('apollo', {}).get('configured', False)}")
+            print(f"   Email configured: {response.get('email', {}).get('configured', False)}")
+            print(f"   Job scraping configured: {response.get('job_scraping', {}).get('configured', False)}")
+            print(f"   Job scraping method: {response.get('job_scraping', {}).get('method', 'N/A')}")
+            
+            # Check job scraping platforms
+            platforms = response.get('job_scraping', {}).get('platforms', [])
+            if platforms:
+                print(f"   Job platforms: {', '.join(platforms)}")
+        
         return success, response
 
     def test_google_credentials_update(self):
