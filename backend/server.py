@@ -357,10 +357,11 @@ async def qualify_companies():
         company = generate_mock_company(job)
         companies.append(company)
     
-    # Store qualified companies
+    # Store qualified companies (create copies)
     if companies:
         await db.companies.delete_many({})
-        await db.companies.insert_many(companies)
+        docs_to_insert = [{k: v for k, v in c.items()} for c in companies]
+        await db.companies.insert_many(docs_to_insert)
     
     qualified = [c for c in companies if c["qualification_status"] == "Qualified"]
     
