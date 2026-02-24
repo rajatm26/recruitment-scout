@@ -1,0 +1,1802 @@
+{
+  "timestamp": "2026-02-24T17:20:40.257159",
+  "tests_passed": 11,
+  "tests_run": 14,
+  "success_rate": 78.6,
+  "detailed_results": [
+    {
+      "test": "Get Available Job Platforms",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "platforms": [
+          {
+            "key": "linkedin",
+            "name": "LinkedIn Jobs",
+            "site": "linkedin.com/jobs"
+          },
+          {
+            "key": "indeed",
+            "name": "Indeed",
+            "site": "indeed.com"
+          },
+          {
+            "key": "wellfound",
+            "name": "Wellfound",
+            "site": "wellfound.com"
+          },
+          {
+            "key": "remoteok",
+            "name": "RemoteOK",
+            "site": "remoteok.com"
+          },
+          {
+            "key": "remoterocketship",
+            "name": "remoterocketship",
+            "site": "remoterocketship.com"
+          },
+          {
+            "key": "eurotechjobs",
+            "name": "EuroTechJobs",
+            "site": "eurotechjobs.com"
+          },
+          {
+            "key": "talenthubstaff",
+            "name": "TalentHubStaff",
+            "site": "talenthubstaff.com"
+          }
+        ]
+      }
+    },
+    {
+      "test": "Job Search via Google (Small batch)",
+      "status": "ERROR",
+      "error": "HTTPSConnectionPool(host='oak-outreach-engine.preview.emergentagent.com', port=443): Read timed out. (read timeout=10)"
+    },
+    {
+      "test": "Search Specific Platform (LinkedIn)",
+      "status": "FAILED",
+      "response_code": 422,
+      "response_data": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"platform\"],\"msg\":\"Field required\",\"input\":null,\"url\":\"https://errors.pydantic.dev/2.12/v/missing\"}]}"
+    },
+    {
+      "test": "Get Settings Status",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "apollo": {
+          "configured": true,
+          "api_key_set": true
+        },
+        "email": {
+          "configured": false,
+          "email": null
+        },
+        "job_scraping": {
+          "configured": true,
+          "platforms": [
+            "linkedin",
+            "indeed",
+            "wellfound",
+            "remoteok",
+            "remoterocketship",
+            "eurotechjobs",
+            "talenthubstaff"
+          ],
+          "method": "Google Search"
+        },
+        "openai": {
+          "configured": true,
+          "model": "gpt-5.2"
+        }
+      }
+    },
+    {
+      "test": "Save Apollo API Key",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "message": "Settings updated successfully"
+      }
+    },
+    {
+      "test": "Save SMTP Credentials",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "message": "Settings updated successfully"
+      }
+    },
+    {
+      "test": "Dashboard Stats (Core Feature Check)",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "total_leads": 34,
+        "hot_leads": 7,
+        "warm_leads": 19,
+        "cold_leads": 8,
+        "qualified_companies": 26,
+        "total_companies": 30,
+        "emails_sent": 0,
+        "emails_replied": 0,
+        "response_rate": 0,
+        "funnel_data": [
+          {
+            "stage": "Jobs Found",
+            "count": 102
+          },
+          {
+            "stage": "Companies Qualified",
+            "count": 26
+          },
+          {
+            "stage": "Decision Makers",
+            "count": 34
+          },
+          {
+            "stage": "Emails Sent",
+            "count": 0
+          },
+          {
+            "stage": "Responses",
+            "count": 0
+          }
+        ],
+        "leads_by_country": {
+          "USA": 0,
+          "UK": 0,
+          "Germany": 0
+        }
+      }
+    },
+    {
+      "test": "Pipeline Run (Core Feature Check)",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "pipeline_complete": true,
+        "jobs_found": 30,
+        "companies_qualified": 25,
+        "decision_makers_found": 40,
+        "leads_generated": 30,
+        "summary": "Successfully generated 30 leads from 30 job postings"
+      }
+    },
+    {
+      "test": "Get Leads for Email Test",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "leads": [
+          {
+            "id": "aa7e5797-6f66-4f7f-a0cd-dfc6dc30050f",
+            "decision_maker_id": "90fa03d2-e32a-4b7a-9c4a-992c19b3b751",
+            "decision_maker_name": "Emily Rodriguez",
+            "role": "CTO",
+            "company_id": "90ec81f4-6846-41f0-97cc-58ac616579bb",
+            "company_name": "AgileMinds Co",
+            "company_size": "51-100",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              ".NET",
+              "C#",
+              "Azure",
+              "SQL Server"
+            ],
+            "email": "emily.rodriguez@agilemindsco.com",
+            "linkedin_url": "https://linkedin.com/in/emilyrodriguez",
+            "source_job_url": "https://jobs.example.com/827315e1",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207754+00:00"
+          },
+          {
+            "id": "06125048-a1dc-4512-ae45-660b0745eb55",
+            "decision_maker_id": "5a6f83a0-71aa-427e-a71a-e86571d7837d",
+            "decision_maker_name": "Amanda Taylor",
+            "role": "Head of Engineering",
+            "company_id": "90ec81f4-6846-41f0-97cc-58ac616579bb",
+            "company_name": "AgileMinds Co",
+            "company_size": "51-100",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              ".NET",
+              "C#",
+              "Azure",
+              "SQL Server"
+            ],
+            "email": "amanda.taylor@agilemindsco.com",
+            "linkedin_url": "https://linkedin.com/in/amandataylor",
+            "source_job_url": "https://jobs.example.com/827315e1",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207774+00:00"
+          },
+          {
+            "id": "5b56fcd2-b280-42e5-8091-40b7a21928b8",
+            "decision_maker_id": "78b001ef-39ac-4359-9ee0-2688c6679700",
+            "decision_maker_name": "Christopher Smith",
+            "role": "Director of Engineering",
+            "company_id": "f1db29f9-6365-4ad7-a522-da42fb4c879b",
+            "company_name": "SmartStack GmbH",
+            "company_size": "101-200",
+            "job_hiring_for": ".NET Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "christopher.smith@smartstackgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/christophersmith",
+            "source_job_url": "https://jobs.example.com/de56481d",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207784+00:00"
+          },
+          {
+            "id": "68be2544-34cd-4fcf-afe3-e79d4d6b5128",
+            "decision_maker_id": "4b4e0d1f-f109-493e-8d7b-480331fdf505",
+            "decision_maker_name": "Robert Rodriguez",
+            "role": "Head of Engineering",
+            "company_id": "f1db29f9-6365-4ad7-a522-da42fb4c879b",
+            "company_name": "SmartStack GmbH",
+            "company_size": "101-200",
+            "job_hiring_for": ".NET Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "robert.rodriguez@smartstackgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/robertrodriguez",
+            "source_job_url": "https://jobs.example.com/de56481d",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207792+00:00"
+          },
+          {
+            "id": "8b4fb315-d531-4b21-8975-fd2bfc213ba5",
+            "decision_maker_id": "fecf2be3-8e5b-4078-a589-680d6f4438ad",
+            "decision_maker_name": "Daniel Johnson",
+            "role": "Co-founder",
+            "company_id": "d111bc32-729a-4b3c-96ab-6fb9662c4a68",
+            "company_name": "ByteWorks Ltd",
+            "company_size": "1-10",
+            "job_hiring_for": "Ruby Developer",
+            "tech_stack": [
+              "React",
+              "Node.js",
+              "MongoDB",
+              "AWS"
+            ],
+            "email": "daniel.johnson@byteworksltd.com",
+            "linkedin_url": "https://linkedin.com/in/danieljohnson",
+            "source_job_url": "https://jobs.example.com/ad69f5ce",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207802+00:00"
+          },
+          {
+            "id": "93e6cbdf-9190-424b-ba65-7201fc18f7ab",
+            "decision_maker_id": "5d302907-77ad-443f-8973-7e746c3fa4fe",
+            "decision_maker_name": "Thomas Wilson",
+            "role": "VP of Engineering",
+            "company_id": "d111bc32-729a-4b3c-96ab-6fb9662c4a68",
+            "company_name": "ByteWorks Ltd",
+            "company_size": "1-10",
+            "job_hiring_for": "Ruby Developer",
+            "tech_stack": [
+              "React",
+              "Node.js",
+              "MongoDB",
+              "AWS"
+            ],
+            "email": "thomas.wilson@byteworksltd.com",
+            "linkedin_url": "https://linkedin.com/in/thomaswilson",
+            "source_job_url": "https://jobs.example.com/ad69f5ce",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207810+00:00"
+          },
+          {
+            "id": "13ce4157-ad51-4d2f-96e6-6ce120255e7e",
+            "decision_maker_id": "7abe20ef-6c3b-4dfc-9235-26c96299d219",
+            "decision_maker_name": "Jessica Brown",
+            "role": "VP of Engineering",
+            "company_id": "fd583ad0-2c74-4a4e-b6b4-a748684313ae",
+            "company_name": "InnovateTech Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "jessica.brown@innovatetechco.com",
+            "linkedin_url": "https://linkedin.com/in/jessicabrown",
+            "source_job_url": "https://jobs.example.com/fa1b9ad7",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207818+00:00"
+          },
+          {
+            "id": "8e66ba03-d592-4519-80ba-a772117d0c25",
+            "decision_maker_id": "acd74c2b-2c17-4362-a689-bb526fd03769",
+            "decision_maker_name": "Amanda Garcia",
+            "role": "VP of Engineering",
+            "company_id": "fd583ad0-2c74-4a4e-b6b4-a748684313ae",
+            "company_name": "InnovateTech Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "amanda.garcia@innovatetechco.com",
+            "linkedin_url": "https://linkedin.com/in/amandagarcia",
+            "source_job_url": "https://jobs.example.com/fa1b9ad7",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207830+00:00"
+          },
+          {
+            "id": "883db1f4-4779-42df-8375-251c2823644c",
+            "decision_maker_id": "202d71ed-b7f4-47e6-9601-0393bb841d92",
+            "decision_maker_name": "William Williams",
+            "role": "CTO",
+            "company_id": "fd583ad0-2c74-4a4e-b6b4-a748684313ae",
+            "company_name": "InnovateTech Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "william.williams@innovatetechco.com",
+            "linkedin_url": "https://linkedin.com/in/williamwilliams",
+            "source_job_url": "https://jobs.example.com/fa1b9ad7",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207838+00:00"
+          },
+          {
+            "id": "c52d5f22-1cff-48c9-b3ee-4db03b2d78b9",
+            "decision_maker_id": "c190958b-7fc2-49c0-9507-18fc2e10212d",
+            "decision_maker_name": "William Miller",
+            "role": "CTO",
+            "company_id": "9600b423-de3b-4b3c-9856-9526c06afa64",
+            "company_name": "TechFlow Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Go",
+              "gRPC",
+              "Kafka",
+              "GCP"
+            ],
+            "email": "william.miller@techflowco.com",
+            "linkedin_url": "https://linkedin.com/in/williammiller",
+            "source_job_url": "https://jobs.example.com/ac63b872",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207847+00:00"
+          },
+          {
+            "id": "20d418c7-a29f-4043-b725-be7664d90079",
+            "decision_maker_id": "dd58578f-4ef4-41b5-b622-ba373862fcdc",
+            "decision_maker_name": "Rachel Thomas",
+            "role": "CEO",
+            "company_id": "844a42da-1b24-403f-96ec-bb0792ad7348",
+            "company_name": "StreamLine Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "rachel.thomas@streamlineltd.com",
+            "linkedin_url": "https://linkedin.com/in/rachelthomas",
+            "source_job_url": "https://jobs.example.com/715a47b3",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207854+00:00"
+          },
+          {
+            "id": "69a03687-fa70-4e4a-a4f6-77350c4d79d3",
+            "decision_maker_id": "3a25db8d-f6ce-4dc7-a7ef-74dcc715e2c4",
+            "decision_maker_name": "Michael Jones",
+            "role": "Head of Engineering",
+            "company_id": "844a42da-1b24-403f-96ec-bb0792ad7348",
+            "company_name": "StreamLine Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "michael.jones@streamlineltd.com",
+            "linkedin_url": "https://linkedin.com/in/michaeljones",
+            "source_job_url": "https://jobs.example.com/715a47b3",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207861+00:00"
+          },
+          {
+            "id": "840fd498-1575-41b2-be89-ab819b43ef22",
+            "decision_maker_id": "67aa7c1e-5ddf-4f73-b96f-d66827908cfd",
+            "decision_maker_name": "James Martinez",
+            "role": "Director of Engineering",
+            "company_id": "d37efe37-d154-4d47-b286-3157c897926e",
+            "company_name": "InnovateTech Co",
+            "company_size": "1-10",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "james.martinez@innovatetechco.com",
+            "linkedin_url": "https://linkedin.com/in/jamesmartinez",
+            "source_job_url": "https://jobs.example.com/fa1b9ad7",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207868+00:00"
+          },
+          {
+            "id": "172d7a69-7de0-4863-bf92-2ba7052038cb",
+            "decision_maker_id": "579ecace-8bea-47cd-b965-fe4b890d922b",
+            "decision_maker_name": "William Wilson",
+            "role": "VP of Engineering",
+            "company_id": "b19c2269-2ecb-4f09-a5d1-5f10ad6e732c",
+            "company_name": "CodeCraft GmbH",
+            "company_size": "51-100",
+            "job_hiring_for": "Ruby Developer",
+            "tech_stack": [
+              "Salesforce",
+              "Apex",
+              "Lightning",
+              "Heroku"
+            ],
+            "email": "william.wilson@codecraftgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/williamwilson",
+            "source_job_url": "https://jobs.example.com/3dc46723",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207875+00:00"
+          },
+          {
+            "id": "7e89ba80-4f0c-4ba7-b18b-25a6fd0c7b10",
+            "decision_maker_id": "6d536c7b-c97b-4814-8539-8ded90470e92",
+            "decision_maker_name": "Emily Rodriguez",
+            "role": "Director of Engineering",
+            "company_id": "5b49c3c6-985e-4cac-b539-965757629d58",
+            "company_name": "SmartStack Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              "React",
+              "Node.js",
+              "MongoDB",
+              "AWS"
+            ],
+            "email": "emily.rodriguez@smartstackltd.com",
+            "linkedin_url": "https://linkedin.com/in/emilyrodriguez",
+            "source_job_url": "https://jobs.example.com/9e213a11",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207882+00:00"
+          },
+          {
+            "id": "f2747208-49f2-4735-9d33-ac39d4cab991",
+            "decision_maker_id": "0eacf357-7987-4075-9b0d-35239a45e673",
+            "decision_maker_name": "Christopher Rodriguez",
+            "role": "Co-founder",
+            "company_id": "bd69bb82-b8e7-4def-999c-693c5df78ea4",
+            "company_name": "VelocityLabs Labs",
+            "company_size": "11-50",
+            "job_hiring_for": "DevOps Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "christopher.rodriguez@velocitylabslabs.com",
+            "linkedin_url": "https://linkedin.com/in/christopherrodriguez",
+            "source_job_url": "https://jobs.example.com/d2a233e9",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207890+00:00"
+          },
+          {
+            "id": "fd71994b-985f-40b6-a7f4-6911b1f6cca4",
+            "decision_maker_id": "6a4d72be-05d3-466f-9c0c-e30c29066aca",
+            "decision_maker_name": "Thomas Moore",
+            "role": "Director of Engineering",
+            "company_id": "7d2b85c9-976c-41f4-b8ad-6ed0d635f207",
+            "company_name": "TechFlow Co",
+            "company_size": "51-100",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Go",
+              "gRPC",
+              "Kafka",
+              "GCP"
+            ],
+            "email": "thomas.moore@techflowco.com",
+            "linkedin_url": "https://linkedin.com/in/thomasmoore",
+            "source_job_url": "https://jobs.example.com/ac63b872",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207897+00:00"
+          },
+          {
+            "id": "c17a724a-9573-4d2f-9f64-2d30a484c53d",
+            "decision_maker_id": "c7227882-0226-467e-9a56-3d6ecc68d9d2",
+            "decision_maker_name": "Michael Miller",
+            "role": "CEO",
+            "company_id": "7d2b85c9-976c-41f4-b8ad-6ed0d635f207",
+            "company_name": "TechFlow Co",
+            "company_size": "51-100",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Go",
+              "gRPC",
+              "Kafka",
+              "GCP"
+            ],
+            "email": "michael.miller@techflowco.com",
+            "linkedin_url": "https://linkedin.com/in/michaelmiller",
+            "source_job_url": "https://jobs.example.com/ac63b872",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207904+00:00"
+          },
+          {
+            "id": "07f58212-78af-435d-a32d-396b96111c67",
+            "decision_maker_id": "b2b6ae9f-9da1-4d75-bdc6-011eac0bb3a9",
+            "decision_maker_name": "Jessica Garcia",
+            "role": "VP of Engineering",
+            "company_id": "6b85ccd4-8227-46a4-acb7-589a31c96cd0",
+            "company_name": "CodeCraft Labs",
+            "company_size": "101-200",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "jessica.garcia@codecraftlabs.com",
+            "linkedin_url": "https://linkedin.com/in/jessicagarcia",
+            "source_job_url": "https://jobs.example.com/58551394",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207912+00:00"
+          },
+          {
+            "id": "c9d582a3-3df8-4796-a2ed-1de6ba513c81",
+            "decision_maker_id": "b98b409a-aa2e-40de-be8d-0b8188cd5b38",
+            "decision_maker_name": "Jessica Jones",
+            "role": "VP of Engineering",
+            "company_id": "b82dfa04-3584-41e9-a8c4-82f7368e0d8f",
+            "company_name": "RapidDeploy GmbH",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "jessica.jones@rapiddeploygmbh.com",
+            "linkedin_url": "https://linkedin.com/in/jessicajones",
+            "source_job_url": "https://jobs.example.com/b02b145f",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207919+00:00"
+          },
+          {
+            "id": "001a728f-b924-4257-808f-7b5b111016d1",
+            "decision_maker_id": "8679d438-b0c3-4ff9-b6cb-5efba9c1efe1",
+            "decision_maker_name": "Megan Miller",
+            "role": "Head of Engineering",
+            "company_id": "b82dfa04-3584-41e9-a8c4-82f7368e0d8f",
+            "company_name": "RapidDeploy GmbH",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "megan.miller@rapiddeploygmbh.com",
+            "linkedin_url": "https://linkedin.com/in/meganmiller",
+            "source_job_url": "https://jobs.example.com/b02b145f",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207927+00:00"
+          },
+          {
+            "id": "c3bc73d5-6b62-4653-b932-cc74f41469d9",
+            "decision_maker_id": "1d423cd5-fa55-425d-84a6-60a2bd956022",
+            "decision_maker_name": "David Moore",
+            "role": "CTO",
+            "company_id": "b82dfa04-3584-41e9-a8c4-82f7368e0d8f",
+            "company_name": "RapidDeploy GmbH",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "david.moore@rapiddeploygmbh.com",
+            "linkedin_url": "https://linkedin.com/in/davidmoore",
+            "source_job_url": "https://jobs.example.com/b02b145f",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207934+00:00"
+          },
+          {
+            "id": "955abbc9-805d-4361-b3c8-5941f3b6325e",
+            "decision_maker_id": "0939b022-8c47-4b1c-9dec-93018601d649",
+            "decision_maker_name": "Michael Davis",
+            "role": "COO",
+            "company_id": "41243b2f-fb43-408e-87c0-870ff032685f",
+            "company_name": "VelocityLabs Inc",
+            "company_size": "101-200",
+            "job_hiring_for": "DevOps Engineer",
+            "tech_stack": [
+              "React",
+              "Node.js",
+              "MongoDB",
+              "AWS"
+            ],
+            "email": "michael.davis@velocitylabsinc.com",
+            "linkedin_url": "https://linkedin.com/in/michaeldavis",
+            "source_job_url": "https://jobs.example.com/cb247502",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207941+00:00"
+          },
+          {
+            "id": "f86b25e1-f46d-4e56-9d13-5a5fb38035c6",
+            "decision_maker_id": "3a76710d-b903-443f-a249-6bbc30694ab6",
+            "decision_maker_name": "Laura Williams",
+            "role": "VP of Engineering",
+            "company_id": "1f86d8a7-d0c2-4e80-ae97-89939510fc36",
+            "company_name": "VelocityLabs Ltd",
+            "company_size": "1-10",
+            "job_hiring_for": "Backend Engineer",
+            "tech_stack": [
+              "Go",
+              "gRPC",
+              "Kafka",
+              "GCP"
+            ],
+            "email": "laura.williams@velocitylabsltd.com",
+            "linkedin_url": "https://linkedin.com/in/laurawilliams",
+            "source_job_url": "https://jobs.example.com/a1c9af46",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207948+00:00"
+          },
+          {
+            "id": "b22bc1d8-839a-42f2-bebc-d9f3ebb68fef",
+            "decision_maker_id": "8b61b41e-ec7f-4c09-8083-57bdb813c2e2",
+            "decision_maker_name": "Michael Wilson",
+            "role": "VP of Engineering",
+            "company_id": "2f6ca16d-7227-48b3-9057-d0b55ec5303a",
+            "company_name": "RapidDeploy Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Senior React Developer",
+            "tech_stack": [
+              "Salesforce",
+              "Apex",
+              "Lightning",
+              "Heroku"
+            ],
+            "email": "michael.wilson@rapiddeployltd.com",
+            "linkedin_url": "https://linkedin.com/in/michaelwilson",
+            "source_job_url": "https://jobs.example.com/bc543c38",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207956+00:00"
+          },
+          {
+            "id": "fba52759-2b6d-48d2-9631-331cc8f7b562",
+            "decision_maker_id": "49f290f0-cc44-4656-b7e1-f3d3fc4b3992",
+            "decision_maker_name": "Amanda Garcia",
+            "role": "Co-founder",
+            "company_id": "e718bb0f-5412-4964-b5e5-0ff9d229eeea",
+            "company_name": "PrimeSoft GmbH",
+            "company_size": "11-50",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "TypeScript",
+              "Next.js",
+              "Prisma",
+              "Vercel"
+            ],
+            "email": "amanda.garcia@primesoftgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/amandagarcia",
+            "source_job_url": "https://jobs.example.com/81989fe1",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207963+00:00"
+          },
+          {
+            "id": "0bdf92f5-35b2-4f0e-861a-7294cbd72620",
+            "decision_maker_id": "dd2db313-f750-4377-9a9b-014f4edb0827",
+            "decision_maker_name": "Jessica Taylor",
+            "role": "CEO",
+            "company_id": "5b829a27-d049-4cc2-864f-b849352782e7",
+            "company_name": "DigitalFirst Labs",
+            "company_size": "51-100",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "jessica.taylor@digitalfirstlabs.com",
+            "linkedin_url": "https://linkedin.com/in/jessicataylor",
+            "source_job_url": "https://jobs.example.com/b90b7a0c",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207971+00:00"
+          },
+          {
+            "id": "807fd854-002a-47a1-a45d-ed322090d580",
+            "decision_maker_id": "07e8e2ab-e36e-4b6b-9a0a-84ef0be6cb28",
+            "decision_maker_name": "James Wilson",
+            "role": "CTO",
+            "company_id": "5b829a27-d049-4cc2-864f-b849352782e7",
+            "company_name": "DigitalFirst Labs",
+            "company_size": "51-100",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "james.wilson@digitalfirstlabs.com",
+            "linkedin_url": "https://linkedin.com/in/jameswilson",
+            "source_job_url": "https://jobs.example.com/b90b7a0c",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207979+00:00"
+          },
+          {
+            "id": "16a870eb-fe21-4dd7-825c-c808f519398c",
+            "decision_maker_id": "0673ed25-53a4-4601-b8bf-44f1b940ec44",
+            "decision_maker_name": "Daniel Anderson",
+            "role": "COO",
+            "company_id": "d01c0a95-527f-40fc-8adb-4e1e37e35ac8",
+            "company_name": "SmartStack Inc",
+            "company_size": "51-100",
+            "job_hiring_for": ".NET Developer",
+            "tech_stack": [
+              "TypeScript",
+              "Next.js",
+              "Prisma",
+              "Vercel"
+            ],
+            "email": "daniel.anderson@smartstackinc.com",
+            "linkedin_url": "https://linkedin.com/in/danielanderson",
+            "source_job_url": "https://jobs.example.com/d8e7e232",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207987+00:00"
+          },
+          {
+            "id": "4f8c9bc7-9417-4b95-93af-1a02a1877869",
+            "decision_maker_id": "e8e3fb4f-a6eb-4591-8fd0-efe77faa6697",
+            "decision_maker_name": "William Martinez",
+            "role": "Head of Engineering",
+            "company_id": "8878f512-2880-4bfa-a95b-ec770bb9ab3a",
+            "company_name": "InnovateTech Inc",
+            "company_size": "101-200",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "william.martinez@innovatetechinc.com",
+            "linkedin_url": "https://linkedin.com/in/williammartinez",
+            "source_job_url": "https://jobs.example.com/90cff789",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:31.207995+00:00"
+          }
+        ],
+        "total": 30
+      }
+    },
+    {
+      "test": "Generate Email (Core AI Feature)",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "id": "dc9732ee-95a3-41b7-9a56-b4269be0aa21",
+        "lead_id": "aa7e5797-6f66-4f7f-a0cd-dfc6dc30050f",
+        "to_email": "emily.rodriguez@agilemindsco.com",
+        "to_name": "Emily Rodriguez",
+        "company_name": "AgileMinds Co",
+        "subject": "Quick help with your Full Stack (.NET/C#/Azure) search",
+        "body": "Hi Emily,  \n\nNoticed AgileMinds is hiring a Full Stack Developer in .NET/C#/Azure. If you\u2019re feeling the pinch on screening time or competing offers, Oak Tree can help. We have 200+ vetted remote engineers and typically cut fill time by ~40% without adding more interviews to your calendar.  \n\nOpen to a 15-minute call this week to share 2\u20133 profiles that match your stack and delivery style? If you tell me the must-haves (Azure services, front-end framework, seniority), I\u2019ll tailor what I send.  \n\nBest,  \nAshish",
+        "status": "Draft",
+        "created_at": "2026-02-24T17:20:36.563904+00:00"
+      }
+    },
+    {
+      "test": "Run Pipeline for Email Test",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "pipeline_complete": true,
+        "jobs_found": 30,
+        "companies_qualified": 23,
+        "decision_makers_found": 48,
+        "leads_generated": 38,
+        "summary": "Successfully generated 38 leads from 30 job postings"
+      }
+    },
+    {
+      "test": "Get Leads for Email Send Test",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "leads": [
+          {
+            "id": "66498780-506b-4bca-ae21-b5c3738bbca4",
+            "decision_maker_id": "b682eaa3-116c-411f-a74f-b08a35f73153",
+            "decision_maker_name": "Emily Brown",
+            "role": "Director of Engineering",
+            "company_id": "d62e07ab-0a5c-443b-9cd3-e567d85c6f4e",
+            "company_name": "PixelPerfect HQ",
+            "company_size": "1-10",
+            "job_hiring_for": "Senior React Developer",
+            "tech_stack": [
+              "React",
+              "Node.js",
+              "MongoDB",
+              "AWS"
+            ],
+            "email": "emily.brown@pixelperfecthq.com",
+            "linkedin_url": "https://linkedin.com/in/emilybrown",
+            "source_job_url": "https://jobs.example.com/0f5c9eaa",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.752991+00:00"
+          },
+          {
+            "id": "c154311d-84eb-462a-b0be-59572e76a075",
+            "decision_maker_id": "3954797c-a633-41e7-ae4d-a9c327103a54",
+            "decision_maker_name": "Christopher Thomas",
+            "role": "CEO",
+            "company_id": "4f577f10-290a-420f-9533-0803d1386438",
+            "company_name": "VelocityLabs Ltd",
+            "company_size": "1-10",
+            "job_hiring_for": "Senior React Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "christopher.thomas@velocitylabsltd.com",
+            "linkedin_url": "https://linkedin.com/in/christopherthomas",
+            "source_job_url": "https://jobs.example.com/ea906a9f",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753005+00:00"
+          },
+          {
+            "id": "cdc3ff67-c257-457b-a864-b6e4c61afcc7",
+            "decision_maker_id": "8e6ff945-4892-487b-916c-4c498110c445",
+            "decision_maker_name": "Michael Johnson",
+            "role": "COO",
+            "company_id": "4f577f10-290a-420f-9533-0803d1386438",
+            "company_name": "VelocityLabs Ltd",
+            "company_size": "1-10",
+            "job_hiring_for": "Senior React Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "michael.johnson@velocitylabsltd.com",
+            "linkedin_url": "https://linkedin.com/in/michaeljohnson",
+            "source_job_url": "https://jobs.example.com/ea906a9f",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753013+00:00"
+          },
+          {
+            "id": "83892616-66d0-4d2e-90c5-dc85e0d44e76",
+            "decision_maker_id": "cf93b966-811f-40c4-a0f1-3102be1f07e6",
+            "decision_maker_name": "Sarah Moore",
+            "role": "COO",
+            "company_id": "d40406d5-54ef-4762-8198-ae5e980d4f65",
+            "company_name": "FutureBuild Labs",
+            "company_size": "1-10",
+            "job_hiring_for": ".NET Developer",
+            "tech_stack": [
+              "Vue.js",
+              "Laravel",
+              "MySQL",
+              "DigitalOcean"
+            ],
+            "email": "sarah.moore@futurebuildlabs.com",
+            "linkedin_url": "https://linkedin.com/in/sarahmoore",
+            "source_job_url": "https://jobs.example.com/b7cec092",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753021+00:00"
+          },
+          {
+            "id": "1b1b39d4-5e0f-4b29-8995-3eb97c6b365a",
+            "decision_maker_id": "adc4aa44-d56b-40c8-946d-376648d5769c",
+            "decision_maker_name": "Robert Jones",
+            "role": "CEO",
+            "company_id": "d40406d5-54ef-4762-8198-ae5e980d4f65",
+            "company_name": "FutureBuild Labs",
+            "company_size": "1-10",
+            "job_hiring_for": ".NET Developer",
+            "tech_stack": [
+              "Vue.js",
+              "Laravel",
+              "MySQL",
+              "DigitalOcean"
+            ],
+            "email": "robert.jones@futurebuildlabs.com",
+            "linkedin_url": "https://linkedin.com/in/robertjones",
+            "source_job_url": "https://jobs.example.com/b7cec092",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753028+00:00"
+          },
+          {
+            "id": "bd5eb829-0360-42b1-be77-1696cb393fbb",
+            "decision_maker_id": "2b179417-0165-4ce3-b4a9-03410ef02056",
+            "decision_maker_name": "Sarah Rodriguez",
+            "role": "COO",
+            "company_id": "fa3241a7-1720-4703-85ff-3b9a4a050b21",
+            "company_name": "VelocityLabs Labs",
+            "company_size": "11-50",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "sarah.rodriguez@velocitylabslabs.com",
+            "linkedin_url": "https://linkedin.com/in/sarahrodriguez",
+            "source_job_url": "https://jobs.example.com/348aa81f",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753036+00:00"
+          },
+          {
+            "id": "55bf21cc-2d64-4920-aaf3-f1710443ff79",
+            "decision_maker_id": "5b66b5bf-bbf0-478e-9a8f-b9864f488c71",
+            "decision_maker_name": "Thomas Rodriguez",
+            "role": "VP of Engineering",
+            "company_id": "fa3241a7-1720-4703-85ff-3b9a4a050b21",
+            "company_name": "VelocityLabs Labs",
+            "company_size": "11-50",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "thomas.rodriguez@velocitylabslabs.com",
+            "linkedin_url": "https://linkedin.com/in/thomasrodriguez",
+            "source_job_url": "https://jobs.example.com/348aa81f",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753045+00:00"
+          },
+          {
+            "id": "42fb0433-ea63-4aeb-8d8d-56439e7499e3",
+            "decision_maker_id": "389e9196-2362-4cd4-bdea-6f477f21df65",
+            "decision_maker_name": "Michael Smith",
+            "role": "CTO",
+            "company_id": "fa3241a7-1720-4703-85ff-3b9a4a050b21",
+            "company_name": "VelocityLabs Labs",
+            "company_size": "11-50",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "michael.smith@velocitylabslabs.com",
+            "linkedin_url": "https://linkedin.com/in/michaelsmith",
+            "source_job_url": "https://jobs.example.com/348aa81f",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753054+00:00"
+          },
+          {
+            "id": "ff9c5164-ab67-4904-b2cb-d4350c955368",
+            "decision_maker_id": "6ace765b-127f-42e6-9d97-0b8d5128e67d",
+            "decision_maker_name": "William Garcia",
+            "role": "CEO",
+            "company_id": "eceddd3d-54f9-440b-8a4a-d0cf767d981e",
+            "company_name": "ByteWorks GmbH",
+            "company_size": "51-100",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "william.garcia@byteworksgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/williamgarcia",
+            "source_job_url": "https://jobs.example.com/65be2ab1",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753061+00:00"
+          },
+          {
+            "id": "6335a42a-ca56-4fb6-af22-023353e58f1d",
+            "decision_maker_id": "9758e6d1-0863-42d9-92c4-05f009c02582",
+            "decision_maker_name": "David Taylor",
+            "role": "Director of Engineering",
+            "company_id": "eceddd3d-54f9-440b-8a4a-d0cf767d981e",
+            "company_name": "ByteWorks GmbH",
+            "company_size": "51-100",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "david.taylor@byteworksgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/davidtaylor",
+            "source_job_url": "https://jobs.example.com/65be2ab1",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753067+00:00"
+          },
+          {
+            "id": "57527412-d78d-407b-bf01-6e2c780e663c",
+            "decision_maker_id": "be82f429-d4cc-4d98-b49a-b4d2996bf76a",
+            "decision_maker_name": "Amanda Brown",
+            "role": "Co-founder",
+            "company_id": "585a6cbd-e3f5-43a5-83b3-e8a6c8580085",
+            "company_name": "CoreLogic Co",
+            "company_size": "101-200",
+            "job_hiring_for": "Java Developer",
+            "tech_stack": [
+              "React Native",
+              "Firebase",
+              "GraphQL",
+              "AWS"
+            ],
+            "email": "amanda.brown@corelogicco.com",
+            "linkedin_url": "https://linkedin.com/in/amandabrown",
+            "source_job_url": "https://jobs.example.com/ea0a717a",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753074+00:00"
+          },
+          {
+            "id": "b71ea6fa-e90e-431f-a6f7-1c303abe4a9c",
+            "decision_maker_id": "da86a5ea-91e8-42aa-9f16-9b8f415a4173",
+            "decision_maker_name": "Jessica Wilson",
+            "role": "Co-founder",
+            "company_id": "420b4bfd-197c-4ca5-8666-c95b61139c8a",
+            "company_name": "AgileMinds HQ",
+            "company_size": "11-50",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "jessica.wilson@agilemindshq.com",
+            "linkedin_url": "https://linkedin.com/in/jessicawilson",
+            "source_job_url": "https://jobs.example.com/f958ca4d",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753092+00:00"
+          },
+          {
+            "id": "c0712006-42ae-4196-b3af-4de9f46c6528",
+            "decision_maker_id": "6c6bb7f4-26cb-4148-95e1-279cfcc2e835",
+            "decision_maker_name": "Megan Thomas",
+            "role": "CTO",
+            "company_id": "420b4bfd-197c-4ca5-8666-c95b61139c8a",
+            "company_name": "AgileMinds HQ",
+            "company_size": "11-50",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "megan.thomas@agilemindshq.com",
+            "linkedin_url": "https://linkedin.com/in/meganthomas",
+            "source_job_url": "https://jobs.example.com/f958ca4d",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753098+00:00"
+          },
+          {
+            "id": "0014250b-26c4-4403-ae70-575ef58ff629",
+            "decision_maker_id": "e88ce596-0411-4637-abbb-d37a905f2df2",
+            "decision_maker_name": "Daniel Smith",
+            "role": "COO",
+            "company_id": "4f2bb404-6b4a-45d3-8713-84aafdcc17bb",
+            "company_name": "VelocityLabs GmbH",
+            "company_size": "1-10",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              ".NET",
+              "C#",
+              "Azure",
+              "SQL Server"
+            ],
+            "email": "daniel.smith@velocitylabsgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/danielsmith",
+            "source_job_url": "https://jobs.example.com/7388c350",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753106+00:00"
+          },
+          {
+            "id": "b26507b0-b386-43e2-b265-0c319172b535",
+            "decision_maker_id": "41f3be94-5438-43f1-9a68-821907f3d941",
+            "decision_maker_name": "Robert Smith",
+            "role": "VP of Engineering",
+            "company_id": "2b719afb-82d8-4805-b51d-1d3ae0c65441",
+            "company_name": "CoreLogic Co",
+            "company_size": "1-10",
+            "job_hiring_for": "Java Developer",
+            "tech_stack": [
+              "React Native",
+              "Firebase",
+              "GraphQL",
+              "AWS"
+            ],
+            "email": "robert.smith@corelogicco.com",
+            "linkedin_url": "https://linkedin.com/in/robertsmith",
+            "source_job_url": "https://jobs.example.com/ea0a717a",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753112+00:00"
+          },
+          {
+            "id": "cae517f7-c3d2-4ba8-be82-47d376d944e2",
+            "decision_maker_id": "60cc225e-7e42-4ce8-b668-68f523bd27d6",
+            "decision_maker_name": "Nicole Johnson",
+            "role": "CTO",
+            "company_id": "6489d12a-d099-4574-96c7-3ef81b6c4b67",
+            "company_name": "CloudNine Co",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "nicole.johnson@cloudnineco.com",
+            "linkedin_url": "https://linkedin.com/in/nicolejohnson",
+            "source_job_url": "https://jobs.example.com/d8684d13",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753119+00:00"
+          },
+          {
+            "id": "166905ac-3e01-4abf-a61a-3a97d94ceb83",
+            "decision_maker_id": "e45a7739-2ef0-4868-8e7b-aafddfe51b9e",
+            "decision_maker_name": "Thomas Jackson",
+            "role": "CTO",
+            "company_id": "6489d12a-d099-4574-96c7-3ef81b6c4b67",
+            "company_name": "CloudNine Co",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "thomas.jackson@cloudnineco.com",
+            "linkedin_url": "https://linkedin.com/in/thomasjackson",
+            "source_job_url": "https://jobs.example.com/d8684d13",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753126+00:00"
+          },
+          {
+            "id": "097a2fdc-70ae-4d1a-b402-b1d2e6ccec12",
+            "decision_maker_id": "adcf7471-9438-4574-b21d-e81b526a5bd7",
+            "decision_maker_name": "Sarah Rodriguez",
+            "role": "COO",
+            "company_id": "6489d12a-d099-4574-96c7-3ef81b6c4b67",
+            "company_name": "CloudNine Co",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "sarah.rodriguez@cloudnineco.com",
+            "linkedin_url": "https://linkedin.com/in/sarahrodriguez",
+            "source_job_url": "https://jobs.example.com/d8684d13",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753134+00:00"
+          },
+          {
+            "id": "4a8257d9-8d76-42c2-9c9d-3003d3cd8f68",
+            "decision_maker_id": "71a2ffd2-ff58-4027-8ebc-f4d96830a3a4",
+            "decision_maker_name": "Emily Williams",
+            "role": "CEO",
+            "company_id": "ccd3b077-8067-4c05-b791-724115d91e39",
+            "company_name": "AgileMinds GmbH",
+            "company_size": "11-50",
+            "job_hiring_for": "MERN Stack Developer",
+            "tech_stack": [
+              "Python",
+              "Django",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "email": "emily.williams@agilemindsgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/emilywilliams",
+            "source_job_url": "https://jobs.example.com/3f9a539a",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753142+00:00"
+          },
+          {
+            "id": "356ef591-b508-4aa3-92a1-d731724c791f",
+            "decision_maker_id": "bc7d780d-561f-4684-9b95-b0a2db496446",
+            "decision_maker_name": "Christopher Johnson",
+            "role": "Director of Engineering",
+            "company_id": "9f956d85-168a-4f4f-82ef-800c8dc70f82",
+            "company_name": "DataPulse HQ",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Vue.js",
+              "Laravel",
+              "MySQL",
+              "DigitalOcean"
+            ],
+            "email": "christopher.johnson@datapulsehq.com",
+            "linkedin_url": "https://linkedin.com/in/christopherjohnson",
+            "source_job_url": "https://jobs.example.com/eab093f9",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753149+00:00"
+          },
+          {
+            "id": "e5100d31-231c-423b-a391-3a1f91f7fb2f",
+            "decision_maker_id": "f1bdc087-0500-4544-8d43-57fa70fdbf79",
+            "decision_maker_name": "Amanda Anderson",
+            "role": "Head of Engineering",
+            "company_id": "9f956d85-168a-4f4f-82ef-800c8dc70f82",
+            "company_name": "DataPulse HQ",
+            "company_size": "1-10",
+            "job_hiring_for": "Frontend Engineer",
+            "tech_stack": [
+              "Vue.js",
+              "Laravel",
+              "MySQL",
+              "DigitalOcean"
+            ],
+            "email": "amanda.anderson@datapulsehq.com",
+            "linkedin_url": "https://linkedin.com/in/amandaanderson",
+            "source_job_url": "https://jobs.example.com/eab093f9",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753156+00:00"
+          },
+          {
+            "id": "73819d8d-aba4-457e-9a59-8c907025385a",
+            "decision_maker_id": "fc13c76e-31e9-4253-922e-d2c155766e0e",
+            "decision_maker_name": "Robert Wilson",
+            "role": "CTO",
+            "company_id": "44afac3d-24f6-42e9-af60-8ed58037c9e7",
+            "company_name": "InnovateTech HQ",
+            "company_size": "101-200",
+            "job_hiring_for": "Backend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "robert.wilson@innovatetechhq.com",
+            "linkedin_url": "https://linkedin.com/in/robertwilson",
+            "source_job_url": "https://jobs.example.com/c815de95",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753164+00:00"
+          },
+          {
+            "id": "97d07e90-070a-4910-98cc-4bf79cff594d",
+            "decision_maker_id": "60e87ff3-9634-478e-8ce7-f58224f8821b",
+            "decision_maker_name": "Megan Davis",
+            "role": "CTO",
+            "company_id": "44afac3d-24f6-42e9-af60-8ed58037c9e7",
+            "company_name": "InnovateTech HQ",
+            "company_size": "101-200",
+            "job_hiring_for": "Backend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "megan.davis@innovatetechhq.com",
+            "linkedin_url": "https://linkedin.com/in/megandavis",
+            "source_job_url": "https://jobs.example.com/c815de95",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753171+00:00"
+          },
+          {
+            "id": "96342c14-853a-410d-ba3d-98df278ae01a",
+            "decision_maker_id": "a14e60a0-88df-489f-9aa2-f27b34c86b85",
+            "decision_maker_name": "William Taylor",
+            "role": "Head of Engineering",
+            "company_id": "44afac3d-24f6-42e9-af60-8ed58037c9e7",
+            "company_name": "InnovateTech HQ",
+            "company_size": "101-200",
+            "job_hiring_for": "Backend Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "william.taylor@innovatetechhq.com",
+            "linkedin_url": "https://linkedin.com/in/williamtaylor",
+            "source_job_url": "https://jobs.example.com/c815de95",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753178+00:00"
+          },
+          {
+            "id": "73b47fbc-f308-4aad-a2b6-d2d85a1570dd",
+            "decision_maker_id": "57837870-c9f5-47b6-8dc1-b937a783728c",
+            "decision_maker_name": "Thomas Williams",
+            "role": "Head of Engineering",
+            "company_id": "f93b2db6-256d-42be-8db9-6d657afa5102",
+            "company_name": "SmartStack Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Salesforce",
+              "Apex",
+              "Lightning",
+              "Heroku"
+            ],
+            "email": "thomas.williams@smartstackltd.com",
+            "linkedin_url": "https://linkedin.com/in/thomaswilliams",
+            "source_job_url": "https://jobs.example.com/6cc13f6b",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753185+00:00"
+          },
+          {
+            "id": "787cc6ad-606f-4bd3-b938-071f561ba53a",
+            "decision_maker_id": "b216e7d4-b3b3-4c55-910f-a8a49e99c1d6",
+            "decision_maker_name": "Rachel Jackson",
+            "role": "Head of Engineering",
+            "company_id": "f93b2db6-256d-42be-8db9-6d657afa5102",
+            "company_name": "SmartStack Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Salesforce",
+              "Apex",
+              "Lightning",
+              "Heroku"
+            ],
+            "email": "rachel.jackson@smartstackltd.com",
+            "linkedin_url": "https://linkedin.com/in/racheljackson",
+            "source_job_url": "https://jobs.example.com/6cc13f6b",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753193+00:00"
+          },
+          {
+            "id": "b2674530-078e-437d-becd-4e3bb5e3c605",
+            "decision_maker_id": "ca7f9b52-df0a-4cf8-af10-ba16cc322097",
+            "decision_maker_name": "David Garcia",
+            "role": "COO",
+            "company_id": "ecf93833-dbc3-4c5c-b06d-295945d5acee",
+            "company_name": "ScaleSoft GmbH",
+            "company_size": "51-100",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "david.garcia@scalesoftgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/davidgarcia",
+            "source_job_url": "https://jobs.example.com/34b1bb2b",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753200+00:00"
+          },
+          {
+            "id": "cda756f5-9c29-47b5-a4e1-4b4e113eb1b1",
+            "decision_maker_id": "48bed6c4-a96a-4d24-b79d-e582a2c98c6d",
+            "decision_maker_name": "William Rodriguez",
+            "role": "COO",
+            "company_id": "ecf93833-dbc3-4c5c-b06d-295945d5acee",
+            "company_name": "ScaleSoft GmbH",
+            "company_size": "51-100",
+            "job_hiring_for": "Platform Engineer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "william.rodriguez@scalesoftgmbh.com",
+            "linkedin_url": "https://linkedin.com/in/williamrodriguez",
+            "source_job_url": "https://jobs.example.com/34b1bb2b",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753209+00:00"
+          },
+          {
+            "id": "8d979e9e-900f-44ec-8652-171e13d079d7",
+            "decision_maker_id": "f7e06b8a-4f28-4428-906b-be2e7359fe9a",
+            "decision_maker_name": "Emily Smith",
+            "role": "CTO",
+            "company_id": "a6ac43ac-6b1a-4fe6-95e4-c2431c337dcf",
+            "company_name": "CoreLogic Inc",
+            "company_size": "1-10",
+            "job_hiring_for": "Ruby Developer",
+            "tech_stack": [
+              ".NET",
+              "C#",
+              "Azure",
+              "SQL Server"
+            ],
+            "email": "emily.smith@corelogicinc.com",
+            "linkedin_url": "https://linkedin.com/in/emilysmith",
+            "source_job_url": "https://jobs.example.com/1026caa6",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753217+00:00"
+          },
+          {
+            "id": "3d2a6d46-14f8-4851-8f8b-b924e40c573b",
+            "decision_maker_id": "3a3ebdb7-ebdf-4a95-b760-46210909b9d1",
+            "decision_maker_name": "Sarah Williams",
+            "role": "Head of Engineering",
+            "company_id": "391f291f-83bc-453b-a999-10df354da520",
+            "company_name": "RapidDeploy Ltd",
+            "company_size": "101-200",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "TypeScript",
+              "Next.js",
+              "Prisma",
+              "Vercel"
+            ],
+            "email": "sarah.williams@rapiddeployltd.com",
+            "linkedin_url": "https://linkedin.com/in/sarahwilliams",
+            "source_job_url": "https://jobs.example.com/6cd06b94",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753224+00:00"
+          },
+          {
+            "id": "e82fc385-c609-4a05-aa0b-2e735f623836",
+            "decision_maker_id": "285c0342-bbe0-4e5d-ada0-ee9cf614b1f0",
+            "decision_maker_name": "David Rodriguez",
+            "role": "CTO",
+            "company_id": "7c469414-34a0-4161-aab2-22013c2cc598",
+            "company_name": "RapidDeploy Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "david.rodriguez@rapiddeployco.com",
+            "linkedin_url": "https://linkedin.com/in/davidrodriguez",
+            "source_job_url": "https://jobs.example.com/272addea",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753231+00:00"
+          },
+          {
+            "id": "d62fd1af-eac8-450d-9616-3fee16668e30",
+            "decision_maker_id": "2503169e-246d-462f-9d1c-df80e645282e",
+            "decision_maker_name": "Michael Thomas",
+            "role": "Head of Engineering",
+            "company_id": "7c469414-34a0-4161-aab2-22013c2cc598",
+            "company_name": "RapidDeploy Co",
+            "company_size": "11-50",
+            "job_hiring_for": "Software Engineer",
+            "tech_stack": [
+              "Ruby",
+              "Rails",
+              "Redis",
+              "Heroku"
+            ],
+            "email": "michael.thomas@rapiddeployco.com",
+            "linkedin_url": "https://linkedin.com/in/michaelthomas",
+            "source_job_url": "https://jobs.example.com/272addea",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753239+00:00"
+          },
+          {
+            "id": "ac4701c7-6608-4e32-9311-d936639d0215",
+            "decision_maker_id": "7caa4341-1d12-4270-b58f-32f65c7a8d85",
+            "decision_maker_name": "Christopher Williams",
+            "role": "Director of Engineering",
+            "company_id": "0204f549-186f-4d5b-8ffe-4876d53b00a0",
+            "company_name": "CodeCraft Labs",
+            "company_size": "101-200",
+            "job_hiring_for": "MERN Stack Developer",
+            "tech_stack": [
+              "React Native",
+              "Firebase",
+              "GraphQL",
+              "AWS"
+            ],
+            "email": "christopher.williams@codecraftlabs.com",
+            "linkedin_url": "https://linkedin.com/in/christopherwilliams",
+            "source_job_url": "https://jobs.example.com/ebe7bc0b",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753245+00:00"
+          },
+          {
+            "id": "6daed2fc-6c1e-498c-8a78-c1b11cb25de7",
+            "decision_maker_id": "a7fd5d0d-75c7-4fbe-832e-3607ab00b232",
+            "decision_maker_name": "Daniel Smith",
+            "role": "CEO",
+            "company_id": "0204f549-186f-4d5b-8ffe-4876d53b00a0",
+            "company_name": "CodeCraft Labs",
+            "company_size": "101-200",
+            "job_hiring_for": "MERN Stack Developer",
+            "tech_stack": [
+              "React Native",
+              "Firebase",
+              "GraphQL",
+              "AWS"
+            ],
+            "email": "daniel.smith@codecraftlabs.com",
+            "linkedin_url": "https://linkedin.com/in/danielsmith",
+            "source_job_url": "https://jobs.example.com/ebe7bc0b",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753256+00:00"
+          },
+          {
+            "id": "c19cfab2-f192-4735-842c-03ad76eba430",
+            "decision_maker_id": "4a3124f3-36e9-4a81-80f6-47f4263e51fd",
+            "decision_maker_name": "Sarah Thomas",
+            "role": "Head of Engineering",
+            "company_id": "24e2ec5b-9414-4b6d-ab25-756c29800343",
+            "company_name": "CodeCraft Co",
+            "company_size": "101-200",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "sarah.thomas@codecraftco.com",
+            "linkedin_url": "https://linkedin.com/in/sarahthomas",
+            "source_job_url": "https://jobs.example.com/df94261d",
+            "lead_score": "Hot",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753264+00:00"
+          },
+          {
+            "id": "1245c729-2013-4392-9e33-0b1373689bf6",
+            "decision_maker_id": "64171be9-412c-437d-ba3e-222ce391dec3",
+            "decision_maker_name": "Robert Brown",
+            "role": "Director of Engineering",
+            "company_id": "24e2ec5b-9414-4b6d-ab25-756c29800343",
+            "company_name": "CodeCraft Co",
+            "company_size": "101-200",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "robert.brown@codecraftco.com",
+            "linkedin_url": "https://linkedin.com/in/robertbrown",
+            "source_job_url": "https://jobs.example.com/df94261d",
+            "lead_score": "Warm",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753271+00:00"
+          },
+          {
+            "id": "568e28cb-7e73-4047-9378-3187fb6cadd1",
+            "decision_maker_id": "a01fa5e6-d359-4de9-889d-8e08953f06a6",
+            "decision_maker_name": "Jessica Thomas",
+            "role": "Co-founder",
+            "company_id": "24e2ec5b-9414-4b6d-ab25-756c29800343",
+            "company_name": "CodeCraft Co",
+            "company_size": "101-200",
+            "job_hiring_for": "Full Stack Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "jessica.thomas@codecraftco.com",
+            "linkedin_url": "https://linkedin.com/in/jessicathomas",
+            "source_job_url": "https://jobs.example.com/df94261d",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753284+00:00"
+          },
+          {
+            "id": "7491697b-5306-4be3-81e4-26bdbc1db5cb",
+            "decision_maker_id": "4a2fff3a-50b3-476e-9ef5-22b3cf982162",
+            "decision_maker_name": "Nicole Brown",
+            "role": "VP of Engineering",
+            "company_id": "7c32a603-54f7-49b6-9412-5feef48b9ee9",
+            "company_name": "CoreLogic HQ",
+            "company_size": "101-200",
+            "job_hiring_for": "Salesforce Developer",
+            "tech_stack": [
+              "Java",
+              "Spring Boot",
+              "MySQL",
+              "Kubernetes"
+            ],
+            "email": "nicole.brown@corelogichq.com",
+            "linkedin_url": "https://linkedin.com/in/nicolebrown",
+            "source_job_url": "https://jobs.example.com/8a0fa01b",
+            "lead_score": "Cold",
+            "status": "New",
+            "personalization_notes": null,
+            "created_at": "2026-02-24T17:20:36.753293+00:00"
+          }
+        ],
+        "total": 38
+      }
+    },
+    {
+      "test": "Generate Email for Send Test",
+      "status": "PASSED",
+      "response_code": 200,
+      "response_data": {
+        "id": "e2e08882-0b7a-4ebf-85da-49a62eb9c2ef",
+        "lead_id": "66498780-506b-4bca-ae21-b5c3738bbca4",
+        "to_email": "emily.brown@pixelperfecthq.com",
+        "to_name": "Emily Brown",
+        "company_name": "PixelPerfect HQ",
+        "subject": "Emily \u2014 quick help filling your Senior React role",
+        "body": "Hi Emily,  \n\nNoticed PixelPerfect HQ is hiring a Senior React Developer. With a 1\u201310 person team, I\u2019m guessing speed (and avoiding interview overload) matters.  \n\nOak Tree has 200+ vetted remote engineers across React/Node/MongoDB, and we typically cut time-to-fill by ~40%. If you\u2019re already deep in interviews, we can send 2\u20133 candidates who match your stack and seniority this week\u2014no fluff.  \n\nAre you open to a 10-minute call tomorrow or Wednesday to confirm what \u201csenior\u201d means for this role and share a short slate?  \n\nBest,  \nAshish",
+        "status": "Draft",
+        "created_at": "2026-02-24T17:20:39.927225+00:00"
+      }
+    },
+    {
+      "test": "Send Email (Placeholder Mode)",
+      "status": "FAILED",
+      "response_code": 500,
+      "response_data": "{\"detail\":\"Failed to send email: (535, b'5.7.8 Username and Password not accepted. For more information, go to\\\\n5.7.8  https://support.google.com/mail/?p=BadCredentials 46e09a7af769-7d52d0725b9sm1041"
+    }
+  ]
+}
