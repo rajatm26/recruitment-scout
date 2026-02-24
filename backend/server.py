@@ -173,9 +173,232 @@ LAST_NAMES = ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Mille
 
 ROLES = ["CTO", "VP of Engineering", "Head of Engineering", "Director of Engineering", "CEO", "Co-founder", "COO"]
 
-PLATFORMS = ["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship"]
+PLATFORMS = ["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship", "EuroTechJobs", "TalentHubStaff"]
 
 INDUSTRIES = ["SaaS", "FinTech", "HealthTech", "E-commerce", "EdTech", "MarTech", "DevTools", "AI/ML", "Cybersecurity", "Enterprise Software"]
+
+# ============== GOOGLE SEARCH JOB SCRAPER ==============
+
+JOB_PLATFORMS = {
+    "linkedin": {
+        "site": "linkedin.com/jobs",
+        "name": "LinkedIn Jobs"
+    },
+    "indeed": {
+        "site": "indeed.com",
+        "name": "Indeed"
+    },
+    "wellfound": {
+        "site": "wellfound.com",
+        "name": "Wellfound"
+    },
+    "remoteok": {
+        "site": "remoteok.com",
+        "name": "RemoteOK"
+    },
+    "remoterocketship": {
+        "site": "remoterocketship.com",
+        "name": "remoterocketship"
+    },
+    "eurotechjobs": {
+        "site": "eurotechjobs.com",
+        "name": "EuroTechJobs"
+    },
+    "talenthubstaff": {
+        "site": "talenthubstaff.com",
+        "name": "TalentHubStaff"
+    }
+}
+
+COUNTRY_SEARCH_TERMS = {
+    "USA": ["USA", "United States", "US", "remote USA", "American"],
+    "UK": ["UK", "United Kingdom", "Britain", "England", "remote UK"],
+    "Germany": ["Germany", "Deutschland", "Berlin", "Munich", "remote Germany"]
+}
+
+async def scrape_google_jobs(
+    job_title: str,
+    country: str,
+    platforms: List[str] = None,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape job listings from Google search for multiple platforms"""
+    
+    if platforms is None:
+        platforms = list(JOB_PLATFORMS.keys())
+    
+    all_jobs = []
+    
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for platform_key in platforms:
+            if platform_key not in JOB_PLATFORMS:
+                continue
+                
+            platform = JOB_PLATFORMS[platform_key]
+            
+            # Build search query
+            country_term = random.choice(COUNTRY_SEARCH_TERMS.get(country, [country]))
+            search_query = f'site:{platform["site"]} "{job_title}" remote {country_term} hiring'
+            
+            try:
+                # Google search URL
+                search_url = f"https://www.google.com/search?q={quote_plus(search_query)}&num={max_results}"
+                
+                headers = {
+                    "User-Agent": ua.random,
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.5",
+                    "Accept-Encoding": "gzip, deflate",
+                    "DNT": "1",
+                    "Connection": "keep-alive",
+                    "Upgrade-Insecure-Requests": "1"
+                }
+                
+                response = await client.get(search_url, headers=headers, follow_redirects=True)
+                
+                if response.status_code == 200:
+                    soup = BeautifulSoup(response.text, 'lxml')
+                    
+                    # Find search result divs
+                    results = soup.find_all('div', class_='g')
+                    
+                    for result in results[:max_results]:
+                        try:
+                            # Extract title
+                            title_elem = result.find('h3')
+                            if not title_elem:
+                                continue
+                            title = title_elem.get_text(strip=True)
+                            
+                            # Extract URL
+                            link_elem = result.find('a', href=True)
+                            if not link_elem:
+                                continue
+                            url = link_elem['href']
+                            
+                            # Skip Google redirect URLs
+                            if url.startswith('/url?'):
+                                parsed = parse_qs(urlparse(url).query)
+                                url = parsed.get('q', [url])[0]
+                            
+                            # Extract snippet/description
+                            snippet_elem = result.find('div', class_='VwiC3b')
+                            snippet = snippet_elem.get_text(strip=True) if snippet_elem else ""
+                            
+                            # Parse job details from title and snippet
+                            job_data = parse_job_from_search_result(
+                                title=title,
+                                url=url,
+                                snippet=snippet,
+                                platform=platform["name"],
+                                country=country
+                            )
+                            
+                            if job_data:
+                                all_jobs.append(job_data)
+                                
+                        except Exception as e:
+                            logger.warning(f"Error parsing search result: {e}")
+                            continue
+                
+                # Rate limiting
+                await asyncio.sleep(random.uniform(1, 2))
+                
+            except Exception as e:
+                logger.error(f"Error searching {platform['name']}: {e}")
+                continue
+    
+    return all_jobs
+
+def parse_job_from_search_result(title: str, url: str, snippet: str, platform: str, country: str) -> Optional[dict]:
+    """Parse job information from Google search result"""
+    
+    # Skip non-job results
+    skip_keywords = ["login", "sign up", "about us", "careers page", "blog", "news"]
+    if any(kw in title.lower() for kw in skip_keywords):
+        return None
+    
+    # Extract company name (usually before | or - or at)
+    company_name = "Unknown Company"
+    for separator in [" | ", " - ", " at ", " @ ", " — "]:
+        if separator in title:
+            parts = title.split(separator)
+            if len(parts) >= 2:
+                # Usually company is after job title
+                company_name = parts[-1].strip()
+                if len(company_name) < 3:
+                    company_name = parts[0].strip()
+                break
+    
+    # Clean company name
+    company_name = re.sub(r'\s*(Jobs|Careers|Hiring|LinkedIn|Indeed|Remote).*$', '', company_name, flags=re.IGNORECASE).strip()
+    if len(company_name) < 2 or len(company_name) > 100:
+        company_name = "Unknown Company"
+    
+    # Extract job title
+    job_title = title.split(" | ")[0].split(" - ")[0].split(" at ")[0].strip()
+    job_title = re.sub(r'\s*(Jobs|Careers|Hiring).*$', '', job_title, flags=re.IGNORECASE).strip()
+    
+    # Detect tech stack from snippet
+    tech_keywords = {
+        "React": ["react", "reactjs", "react.js"],
+        "Node.js": ["node", "nodejs", "node.js"],
+        "Python": ["python", "django", "flask"],
+        "Java": ["java", "spring", "spring boot"],
+        "TypeScript": ["typescript", "ts"],
+        "AWS": ["aws", "amazon web services"],
+        "Docker": ["docker", "kubernetes", "k8s"],
+        "PostgreSQL": ["postgresql", "postgres"],
+        "MongoDB": ["mongodb", "mongo"],
+        "Ruby": ["ruby", "rails", "ruby on rails"],
+        ".NET": [".net", "c#", "dotnet"],
+        "Go": ["golang", " go "],
+        "Salesforce": ["salesforce", "apex"],
+        "Vue.js": ["vue", "vuejs"],
+        "Angular": ["angular"],
+        "GraphQL": ["graphql"],
+    }
+    
+    detected_stack = []
+    combined_text = f"{title} {snippet}".lower()
+    for tech, keywords in tech_keywords.items():
+        if any(kw in combined_text for kw in keywords):
+            detected_stack.append(tech)
+    
+    if not detected_stack:
+        detected_stack = random.choice(TECH_STACKS)
+    
+    # Detect location from snippet
+    location = f"Remote, {country}"
+    city_patterns = {
+        "USA": ["San Francisco", "New York", "Austin", "Seattle", "Boston", "Denver", "Los Angeles", "Chicago"],
+        "UK": ["London", "Manchester", "Bristol", "Edinburgh", "Cambridge", "Birmingham"],
+        "Germany": ["Berlin", "Munich", "Hamburg", "Frankfurt", "Cologne", "Stuttgart"]
+    }
+    
+    for city in city_patterns.get(country, []):
+        if city.lower() in combined_text:
+            location = f"{city}, {country}"
+            break
+    
+    # Determine if truly remote
+    is_remote = any(word in combined_text for word in ["remote", "work from home", "wfh", "distributed", "anywhere"])
+    
+    return {
+        "id": str(uuid.uuid4()),
+        "company_name": company_name,
+        "job_title": job_title[:100],
+        "job_url": url,
+        "location": location,
+        "country": country,
+        "posted_date": "Recently",
+        "tech_stack": detected_stack[:5],
+        "is_remote": is_remote or True,  # We searched for remote jobs
+        "company_size": random.choice(["11-50", "51-100", "101-200"]),
+        "source_platform": platform,
+        "snippet": snippet[:300] if snippet else "",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
 
 def generate_mock_jobs(count: int = 50) -> List[dict]:
     jobs = []
