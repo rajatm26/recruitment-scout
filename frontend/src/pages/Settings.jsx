@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,23 +15,20 @@ import { Separator } from "@/components/ui/separator";
 import {
   Settings as SettingsIcon,
   Mail,
-  Linkedin,
+  Search,
   Database,
   Sparkles,
   CheckCircle2,
   XCircle,
-  ExternalLink,
   RefreshCw,
   Eye,
   EyeOff,
-  LogOut,
-  Link2
+  Globe
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function Settings() {
-  const [searchParams] = useSearchParams();
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -40,12 +36,9 @@ export default function Settings() {
   // Form states
   const [apolloKey, setApolloKey] = useState("");
   const [showApolloKey, setShowApolloKey] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState("");
-  const [googleClientSecret, setGoogleClientSecret] = useState("");
-  const [showGoogleSecret, setShowGoogleSecret] = useState(false);
-  const [linkedinClientId, setLinkedinClientId] = useState("");
-  const [linkedinClientSecret, setLinkedinClientSecret] = useState("");
-  const [showLinkedinSecret, setShowLinkedinSecret] = useState(false);
+  const [smtpEmail, setSmtpEmail] = useState("");
+  const [smtpPassword, setSmtpPassword] = useState("");
+  const [showSmtpPassword, setShowSmtpPassword] = useState(false);
 
   const fetchSettings = async () => {
     setLoading(true);
@@ -61,21 +54,7 @@ export default function Settings() {
 
   useEffect(() => {
     fetchSettings();
-    
-    // Check for OAuth callback results
-    if (searchParams.get("gmail_connected") === "true") {
-      toast.success("Gmail connected successfully!");
-    }
-    if (searchParams.get("gmail_error")) {
-      toast.error(`Gmail connection failed: ${searchParams.get("gmail_error")}`);
-    }
-    if (searchParams.get("linkedin_connected") === "true") {
-      toast.success("LinkedIn connected successfully!");
-    }
-    if (searchParams.get("linkedin_error")) {
-      toast.error(`LinkedIn connection failed: ${searchParams.get("linkedin_error")}`);
-    }
-  }, [searchParams]);
+  }, []);
 
   const saveApolloKey = async () => {
     if (!apolloKey.trim()) {
@@ -96,95 +75,26 @@ export default function Settings() {
     }
   };
 
-  const saveGoogleCredentials = async () => {
-    if (!googleClientId.trim() || !googleClientSecret.trim()) {
-      toast.error("Please enter both Google Client ID and Secret");
+  const saveSmtpCredentials = async () => {
+    if (!smtpEmail.trim() || !smtpPassword.trim()) {
+      toast.error("Please enter both email and app password");
       return;
     }
     
     setSaving(true);
     try {
       await axios.post(`${API}/settings`, { 
-        google_client_id: googleClientId,
-        google_client_secret: googleClientSecret 
+        smtp_email: smtpEmail,
+        smtp_password: smtpPassword 
       });
-      toast.success("Google credentials saved!");
-      setGoogleClientId("");
-      setGoogleClientSecret("");
+      toast.success("Email credentials saved!");
+      setSmtpEmail("");
+      setSmtpPassword("");
       fetchSettings();
     } catch (error) {
-      toast.error("Failed to save Google credentials");
+      toast.error("Failed to save email credentials");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const saveLinkedinCredentials = async () => {
-    if (!linkedinClientId.trim() || !linkedinClientSecret.trim()) {
-      toast.error("Please enter both LinkedIn Client ID and Secret");
-      return;
-    }
-    
-    setSaving(true);
-    try {
-      await axios.post(`${API}/settings`, { 
-        linkedin_client_id: linkedinClientId,
-        linkedin_client_secret: linkedinClientSecret 
-      });
-      toast.success("LinkedIn credentials saved!");
-      setLinkedinClientId("");
-      setLinkedinClientSecret("");
-      fetchSettings();
-    } catch (error) {
-      toast.error("Failed to save LinkedIn credentials");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const connectGmail = async () => {
-    try {
-      const response = await axios.get(`${API}/oauth/gmail/login`);
-      window.location.href = response.data.auth_url;
-    } catch (error) {
-      if (error.response?.status === 400) {
-        toast.error("Please configure Google credentials first");
-      } else {
-        toast.error("Failed to initiate Gmail connection");
-      }
-    }
-  };
-
-  const disconnectGmail = async () => {
-    try {
-      await axios.post(`${API}/oauth/gmail/disconnect`);
-      toast.success("Gmail disconnected");
-      fetchSettings();
-    } catch (error) {
-      toast.error("Failed to disconnect Gmail");
-    }
-  };
-
-  const connectLinkedin = async () => {
-    try {
-      const response = await axios.get(`${API}/oauth/linkedin/login`);
-      window.location.href = response.data.auth_url;
-    } catch (error) {
-      if (error.response?.status === 400) {
-        toast.error("Please configure LinkedIn credentials first");
-      } else {
-        toast.error("Failed to initiate LinkedIn connection");
-      }
-    }
-  };
-
-  const disconnectLinkedin = async () => {
-    try {
-      await axios.post(`${API}/oauth/linkedin/disconnect`);
-      toast.success("LinkedIn disconnected");
-      fetchSettings();
-    } catch (error) {
-      toast.error("Failed to disconnect LinkedIn");
     }
   };
 
@@ -244,6 +154,37 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Job Scraping */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                  <Search className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">Job Board Scraping</CardTitle>
+                  <CardDescription>Real-time job search via Google</CardDescription>
+                </div>
+              </div>
+              <StatusBadge connected={true} label="Active" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              Scrapes job listings from multiple platforms via Google Search. No API keys required.
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              {["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship", "EuroTechJobs", "TalentHubStaff"].map(platform => (
+                <div key={platform} className="flex items-center gap-2 text-xs bg-muted/50 rounded px-2 py-1.5">
+                  <Globe className="w-3 h-3 text-muted-foreground" />
+                  <span>{platform}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Apollo.io */}
         <Card>
           <CardHeader className="pb-3">
@@ -286,21 +227,18 @@ export default function Settings() {
                 </Button>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <ExternalLink className="w-4 h-4" />
-              <a 
-                href="https://app.apollo.io/#/settings/integrations/api" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="hover:text-primary underline"
-              >
-                Get your API key from Apollo Dashboard
-              </a>
+            <div className="p-3 bg-muted/50 rounded-lg text-sm">
+              <p className="font-medium mb-1">Get your Apollo API key:</p>
+              <ol className="list-decimal list-inside text-muted-foreground space-y-1">
+                <li>Go to <a href="https://app.apollo.io/#/settings/integrations/api" target="_blank" rel="noopener noreferrer" className="text-primary underline">Apollo Settings</a></li>
+                <li>Click "Create New Key"</li>
+                <li>Copy and paste the key above</li>
+              </ol>
             </div>
           </CardContent>
         </Card>
 
-        {/* Gmail */}
+        {/* Email Sending */}
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -309,180 +247,71 @@ export default function Settings() {
                   <Mail className="w-5 h-5 text-red-600" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg">Gmail</CardTitle>
-                  <CardDescription>Send emails from your Gmail account</CardDescription>
+                  <CardTitle className="text-lg">Email Sending (Gmail SMTP)</CardTitle>
+                  <CardDescription>Send emails via your Gmail account</CardDescription>
                 </div>
               </div>
               <StatusBadge 
-                connected={settings?.gmail?.connected} 
-                label={settings?.gmail?.connected ? `Connected: ${settings.gmail.email}` : "Not Connected"} 
+                connected={settings?.email?.configured} 
+                label={settings?.email?.configured ? `Using: ${settings.email.email}` : "Not Configured"} 
               />
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {!settings?.gmail?.configured && (
-              <>
-                <p className="text-sm text-muted-foreground mb-4">
-                  First, configure your Google OAuth credentials from Google Cloud Console:
-                </p>
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="google-client-id">Google Client ID</Label>
-                    <Input
-                      id="google-client-id"
-                      placeholder="Your Google OAuth Client ID"
-                      value={googleClientId}
-                      onChange={(e) => setGoogleClientId(e.target.value)}
-                      data-testid="google-client-id-input"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="google-client-secret">Google Client Secret</Label>
-                    <div className="relative">
-                      <Input
-                        id="google-client-secret"
-                        type={showGoogleSecret ? "text" : "password"}
-                        placeholder="Your Google OAuth Client Secret"
-                        value={googleClientSecret}
-                        onChange={(e) => setGoogleClientSecret(e.target.value)}
-                        data-testid="google-client-secret-input"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowGoogleSecret(!showGoogleSecret)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showGoogleSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-                  <Button onClick={saveGoogleCredentials} disabled={saving} className="w-full">
-                    {saving ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : null}
-                    Save Google Credentials
-                  </Button>
-                </div>
-                <Separator className="my-4" />
-              </>
-            )}
-            
-            {settings?.gmail?.configured && (
-              <div className="flex gap-2">
-                {settings?.gmail?.connected ? (
-                  <Button variant="outline" onClick={disconnectGmail} className="gap-2" data-testid="disconnect-gmail-btn">
-                    <LogOut className="w-4 h-4" />
-                    Disconnect Gmail
-                  </Button>
-                ) : (
-                  <Button onClick={connectGmail} className="gap-2" data-testid="connect-gmail-btn">
-                    <Link2 className="w-4 h-4" />
-                    Connect Gmail Account
-                  </Button>
-                )}
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="smtp-email">Gmail Address</Label>
+                <Input
+                  id="smtp-email"
+                  type="email"
+                  placeholder={settings?.email?.configured ? settings.email.email : "your.email@gmail.com"}
+                  value={smtpEmail}
+                  onChange={(e) => setSmtpEmail(e.target.value)}
+                  data-testid="smtp-email-input"
+                />
               </div>
-            )}
+              <div className="space-y-2">
+                <Label htmlFor="smtp-password">App Password</Label>
+                <div className="relative">
+                  <Input
+                    id="smtp-password"
+                    type={showSmtpPassword ? "text" : "password"}
+                    placeholder="Your Gmail App Password"
+                    value={smtpPassword}
+                    onChange={(e) => setSmtpPassword(e.target.value)}
+                    data-testid="smtp-password-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSmtpPassword(!showSmtpPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showSmtpPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <Button onClick={saveSmtpCredentials} disabled={saving} className="w-full">
+                {saving ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : null}
+                Save Email Credentials
+              </Button>
+            </div>
+            
+            <Separator />
             
             <div className="p-3 bg-muted/50 rounded-lg text-sm">
               <p className="font-medium mb-1">Setup Instructions:</p>
               <ol className="list-decimal list-inside text-muted-foreground space-y-1">
-                <li>Go to <a href="https://console.cloud.google.com" target="_blank" rel="noopener noreferrer" className="text-primary underline">Google Cloud Console</a></li>
-                <li>Create a project and enable Gmail API</li>
-                <li>Configure OAuth consent screen (External)</li>
-                <li>Create OAuth 2.0 credentials (Web application)</li>
-                <li>Add redirect URI: <code className="bg-muted px-1 rounded">{process.env.REACT_APP_BACKEND_URL}/api/oauth/gmail/callback</code></li>
+                <li>Enable 2-Factor Authentication on your Google Account</li>
+                <li>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="text-primary underline">Google App Passwords</a></li>
+                <li>Create a new App Password for "Mail"</li>
+                <li>Copy the 16-character password and paste above</li>
               </ol>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* LinkedIn */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                  <Linkedin className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg">LinkedIn</CardTitle>
-                  <CardDescription>Access job postings and profiles</CardDescription>
-                </div>
-              </div>
-              <StatusBadge 
-                connected={settings?.linkedin?.connected} 
-                label={settings?.linkedin?.connected ? `Connected: ${settings.linkedin.profile_name}` : "Not Connected"} 
-              />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {!settings?.linkedin?.configured && (
-              <>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Configure your LinkedIn OAuth credentials from LinkedIn Developer Portal:
-                </p>
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="linkedin-client-id">LinkedIn Client ID</Label>
-                    <Input
-                      id="linkedin-client-id"
-                      placeholder="Your LinkedIn App Client ID"
-                      value={linkedinClientId}
-                      onChange={(e) => setLinkedinClientId(e.target.value)}
-                      data-testid="linkedin-client-id-input"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="linkedin-client-secret">LinkedIn Client Secret</Label>
-                    <div className="relative">
-                      <Input
-                        id="linkedin-client-secret"
-                        type={showLinkedinSecret ? "text" : "password"}
-                        placeholder="Your LinkedIn App Client Secret"
-                        value={linkedinClientSecret}
-                        onChange={(e) => setLinkedinClientSecret(e.target.value)}
-                        data-testid="linkedin-client-secret-input"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowLinkedinSecret(!showLinkedinSecret)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showLinkedinSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-                  <Button onClick={saveLinkedinCredentials} disabled={saving} className="w-full">
-                    {saving ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : null}
-                    Save LinkedIn Credentials
-                  </Button>
-                </div>
-                <Separator className="my-4" />
-              </>
-            )}
             
-            {settings?.linkedin?.configured && (
-              <div className="flex gap-2">
-                {settings?.linkedin?.connected ? (
-                  <Button variant="outline" onClick={disconnectLinkedin} className="gap-2" data-testid="disconnect-linkedin-btn">
-                    <LogOut className="w-4 h-4" />
-                    Disconnect LinkedIn
-                  </Button>
-                ) : (
-                  <Button onClick={connectLinkedin} className="gap-2" data-testid="connect-linkedin-btn">
-                    <Link2 className="w-4 h-4" />
-                    Connect LinkedIn Account
-                  </Button>
-                )}
-              </div>
-            )}
-            
-            <div className="p-3 bg-muted/50 rounded-lg text-sm">
-              <p className="font-medium mb-1">Setup Instructions:</p>
-              <ol className="list-decimal list-inside text-muted-foreground space-y-1">
-                <li>Go to <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer" className="text-primary underline">LinkedIn Developer Portal</a></li>
-                <li>Create a new app</li>
-                <li>Add OAuth 2.0 redirect URL: <code className="bg-muted px-1 rounded">{process.env.REACT_APP_BACKEND_URL}/api/oauth/linkedin/callback</code></li>
-                <li>Request access to Sign In with LinkedIn using OpenID Connect</li>
-              </ol>
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+              <p className="text-amber-800">
+                <strong>Note:</strong> If not configured, emails will be marked as "Sent" in placeholder mode without actual delivery.
+              </p>
             </div>
           </CardContent>
         </Card>
