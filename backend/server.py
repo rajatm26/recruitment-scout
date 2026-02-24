@@ -406,10 +406,11 @@ async def identify_decision_makers():
             dm = generate_mock_decision_maker(company)
             decision_makers.append(dm)
     
-    # Store decision makers
+    # Store decision makers (create copies)
     if decision_makers:
         await db.decision_makers.delete_many({})
-        await db.decision_makers.insert_many(decision_makers)
+        docs_to_insert = [{k: v for k, v in dm.items()} for dm in decision_makers]
+        await db.decision_makers.insert_many(docs_to_insert)
     
     verified = [dm for dm in decision_makers if dm["is_verified"]]
     
