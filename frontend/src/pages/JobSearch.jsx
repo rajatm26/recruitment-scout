@@ -26,7 +26,8 @@ import {
   MapPin,
   Calendar,
   Briefcase,
-  Filter
+  Filter,
+  Globe
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -41,6 +42,16 @@ const JOB_TITLES = [
 ];
 
 const COUNTRIES = ["USA", "UK", "Germany"];
+
+const PLATFORMS = [
+  { key: "linkedin", name: "LinkedIn Jobs" },
+  { key: "indeed", name: "Indeed" },
+  { key: "wellfound", name: "Wellfound" },
+  { key: "remoteok", name: "RemoteOK" },
+  { key: "remoterocketship", name: "remoterocketship" },
+  { key: "eurotechjobs", name: "EuroTechJobs" },
+  { key: "talenthubstaff", name: "TalentHubStaff" },
+];
 
 const COMPANY_SIZES = [
   { value: "all", label: "All Sizes" },
