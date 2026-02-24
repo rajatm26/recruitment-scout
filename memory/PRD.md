@@ -5,7 +5,7 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - Identifies product companies in USA, UK, and Germany actively hiring remote engineers
 - Generates personalized outreach emails to decision makers
 - Executes all steps sequentially with decision logic and filtering
-- Includes job board intent research, company qualification, decision maker identification, contact extraction, AI personalization, and email generation
+- Scrapes jobs from LinkedIn, Indeed, Wellfound, RemoteOK, remoterocketship, EuroTechJobs, TalentHubStaff via Google Search
 
 ## Architecture
 
@@ -14,14 +14,15 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - **Backend**: FastAPI (Python 3.11)
 - **Database**: MongoDB
 - **AI Integration**: OpenAI GPT-5.2 via emergentintegrations library
+- **Job Scraping**: Google Search (no API keys needed)
 
 ### Core Components
-1. **Job Search Module** - Simulates job board scraping from LinkedIn, Indeed, Wellfound, RemoteOK, remoterocketship
-2. **Company Qualification** - ICP scoring (5-point scale) based on company type, size, remote-friendliness, funding, growth signals
-3. **Decision Maker Identification** - Apollo API integration for finding CTOs, VPs, Heads of Engineering
-4. **Lead Generation** - Creates CRM-ready lead records with verified emails
-5. **AI Email Generator** - GPT-5.2 powered personalized cold outreach emails
-6. **Gmail Integration** - OAuth-based email sending
+1. **Job Search Module** - Real-time Google Search scraping from 7 platforms
+2. **Company Qualification** - ICP scoring (5-point scale)
+3. **Decision Maker Identification** - Apollo API integration
+4. **Lead Generation** - Creates CRM-ready lead records
+5. **AI Email Generator** - GPT-5.2 powered personalized emails
+6. **Email Sending** - Gmail SMTP placeholder
 7. **Data Export** - CSV export for leads and companies
 
 ## User Personas
@@ -34,71 +35,63 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - [x] Exclude Asian countries
 - [x] Company size: 1-200 employees
 - [x] Remote-only job postings
-- [x] Product companies preferred (not service firms)
+- [x] Product companies preferred
 - [x] ICP score ≥4 for qualification
-- [x] Verified emails only
 
 ## What's Been Implemented (Jan 2026)
 
+### Job Platforms Scraped (via Google Search)
+- ✅ LinkedIn Jobs
+- ✅ Indeed
+- ✅ Wellfound
+- ✅ RemoteOK
+- ✅ remoterocketship
+- ✅ EuroTechJobs
+- ✅ TalentHubStaff
+
 ### Backend APIs
-- ✅ `/api/pipeline/run` - Full pipeline automation
-- ✅ `/api/jobs/search` - Job search with filters
+- ✅ `/api/jobs/search` - Google Search scraping with fallback
+- ✅ `/api/jobs/platforms` - List all supported platforms
 - ✅ `/api/companies/qualify` - Company ICP qualification
 - ✅ `/api/decision-makers/identify` - DM identification
 - ✅ `/api/leads/generate` - Lead generation
 - ✅ `/api/emails/generate` - AI email generation (GPT-5.2)
-- ✅ `/api/emails/{id}/send` - Send email via Gmail
-- ✅ `/api/export/leads` - CSV export
-- ✅ `/api/export/companies` - CSV export
-- ✅ `/api/dashboard/stats` - Dashboard metrics
-- ✅ `/api/settings` - Integration settings management
-- ✅ `/api/oauth/gmail/*` - Gmail OAuth flow
-- ✅ `/api/oauth/linkedin/*` - LinkedIn OAuth flow
-- ✅ `/api/apollo/*` - Apollo API integration
+- ✅ `/api/emails/{id}/send` - Email sending (SMTP placeholder)
+- ✅ `/api/settings` - Integration settings
+- ✅ `/api/apollo/*` - Apollo API endpoints
+- ✅ `/api/export/*` - CSV exports
 
 ### Frontend Pages
-- ✅ Dashboard with stats, funnel visualization, pipeline steps
-- ✅ Job Search with country/size filters
-- ✅ Companies with ICP scoring and qualification status
-- ✅ Decision Makers with role badges and verification status
-- ✅ Email Generator with AI personalization + Gmail sending
-- ✅ Leads CRM with score/status management and export
-- ✅ **Settings** with integration management (Apollo, Gmail, LinkedIn)
+- ✅ Dashboard with stats, funnel visualization
+- ✅ Job Search with platform filters (7 platforms)
+- ✅ Companies with ICP scoring
+- ✅ Decision Makers with role badges
+- ✅ Email Generator with AI personalization
+- ✅ Leads CRM with export
+- ✅ Settings with integration management
 
 ### Integrations
-- ✅ **OpenAI GPT-5.2** - Connected via Emergent Universal Key
+- ✅ **OpenAI GPT-5.2** - Connected via Emergent key
+- ✅ **Google Search** - Job scraping (no API needed)
 - ✅ **Apollo.io** - API key input ready
-- ✅ **Gmail OAuth** - Full OAuth flow implemented
-- ✅ **LinkedIn OAuth** - Full OAuth flow implemented
-
-### Design System
-- ✅ Forest Green primary color (trust & growth)
-- ✅ Burnt Orange accent (hot leads, actions)
-- ✅ Outfit font for headings, Inter for body
-- ✅ Bento grid dashboard layout
-- ✅ Dense data tables with proper spacing
+- ✅ **Gmail SMTP** - Placeholder mode (configure for real sending)
 
 ## Prioritized Backlog
 
-### P0 (Critical - Next Sprint)
-- [ ] Test with real Apollo API key
-- [ ] Test Gmail OAuth with real credentials
-- [ ] LinkedIn job scraping implementation
+### P0 (Next Sprint)
+- [ ] Add Apollo API key and test real decision maker search
+- [ ] Configure Gmail SMTP for real email sending
 
 ### P1 (High Priority)
-- [ ] AI scoring (Hot/Warm/Cold) improvement
-- [ ] Multi-channel sequences (Email + LinkedIn DM)
-- [ ] Auto follow-up sequences (Day 3/7)
-- [ ] Email tracking (opens, clicks, replies)
+- [ ] Email tracking (opens, clicks)
+- [ ] Auto follow-up sequences
+- [ ] Multi-channel outreach
 
 ### P2 (Medium Priority)
-- [ ] Fill-time ROI calculator
-- [ ] Team collaboration features
-- [ ] Custom ICP criteria configuration
 - [ ] CRM integration (Zoho/Salesforce)
+- [ ] Team collaboration
 
 ## Next Tasks
-1. User to provide Apollo API key for real decision maker data
-2. User to create Google Cloud project and provide OAuth credentials
-3. User to create LinkedIn Developer app and provide credentials
-4. Test full flow with real integrations
+1. User to provide Apollo API key for real DM data
+2. User to configure Gmail App Password for real email sending
+3. Test full pipeline with real integrations
