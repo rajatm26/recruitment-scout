@@ -736,6 +736,89 @@ async def export_companies_csv():
     )
 
 # Pipeline Automation Endpoint
+async def _run_job_search(countries: List[str], count: int):
+    """Internal job search logic"""
+    mock_jobs = generate_mock_jobs(count)
+    filtered_jobs = [j for j in mock_jobs if j["country"] in countries]
+    
+    if filtered_jobs:
+        await db.job_listings.delete_many({})
+        await db.job_listings.insert_many(filtered_jobs)
+    
+    return {"jobs": filtered_jobs, "total": len(filtered_jobs)}
+
+async def _qualify_companies_internal():
+    """Internal company qualification logic"""
+    jobs = await db.job_listings.find({}, {"_id": 0}).to_list(1000)
+    
+    companies = []
+    for job in jobs:
+        company = generate_mock_company(job)
+        companies.append(company)
+    
+    if companies:
+        await db.companies.delete_many({})
+        await db.companies.insert_many(companies)
+    
+    qualified = [c for c in companies if c["qualification_status"] == "Qualified"]
+    
+    return {
+        "companies": companies,
+        "total": len(companies),
+        "qualified_count": len(qualified),
+        "disqualified_count": len(companies) - len(qualified)
+    }
+
+async def _identify_dms_internal():
+    """Internal decision maker identification logic"""
+    companies = await db.companies.find(
+        {"qualification_status": "Qualified"}, 
+        {"_id": 0}
+    ).to_list(1000)
+    
+    decision_makers = []
+    for company in companies:
+        for _ in range(random.randint(1, 3)):
+            dm = generate_mock_decision_maker(company)
+            decision_makers.append(dm)
+    
+    if decision_makers:
+        await db.decision_makers.delete_many({})
+        await db.decision_makers.insert_many(decision_makers)
+    
+    verified = [dm for dm in decision_makers if dm["is_verified"]]
+    
+    return {
+        "decision_makers": decision_makers,
+        "total": len(decision_makers),
+        "verified_count": len(verified)
+    }
+
+async def _generate_leads_internal():
+    """Internal lead generation logic"""
+    dms = await db.decision_makers.find({"is_verified": True}, {"_id": 0}).to_list(1000)
+    companies = await db.companies.find({}, {"_id": 0}).to_list(1000)
+    jobs = await db.job_listings.find({}, {"_id": 0}).to_list(1000)
+    
+    company_map = {c["id"]: c for c in companies}
+    
+    leads = []
+    for dm in dms:
+        company = company_map.get(dm["company_id"])
+        if company:
+            matching_job = next(
+                (j for j in jobs if j["company_name"] == company["name"]),
+                jobs[0] if jobs else {"job_title": "Software Engineer", "tech_stack": [], "job_url": ""}
+            )
+            lead = generate_mock_lead(dm, company, matching_job)
+            leads.append(lead)
+    
+    if leads:
+        await db.leads.delete_many({})
+        await db.leads.insert_many(leads)
+    
+    return {"leads": leads, "total": len(leads)}
+
 @api_router.post("/pipeline/run")
 async def run_full_pipeline(
     countries: List[str] = Query(default=["USA", "UK", "Germany"]),
@@ -743,16 +826,16 @@ async def run_full_pipeline(
 ):
     """Run the full lead generation pipeline"""
     # Step 1: Search Jobs
-    jobs_result = await search_jobs(countries=countries, count=job_count)
+    jobs_result = await _run_job_search(countries=countries, count=job_count)
     
     # Step 2: Qualify Companies
-    companies_result = await qualify_companies()
+    companies_result = await _qualify_companies_internal()
     
     # Step 3: Identify Decision Makers
-    dms_result = await identify_decision_makers()
+    dms_result = await _identify_dms_internal()
     
     # Step 4: Generate Leads
-    leads_result = await generate_leads()
+    leads_result = await _generate_leads_internal()
     
     return {
         "pipeline_complete": True,
