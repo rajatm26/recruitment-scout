@@ -348,14 +348,30 @@ export default function EmailGenerator() {
                   {generatedEmail.status}
                 </span>
                 {generatedEmail.status === "Draft" && (
-                  <Button 
-                    onClick={() => markAsSent(generatedEmail.id)}
-                    className="gap-2"
-                    data-testid="mark-sent-btn"
-                  >
-                    <Send className="w-4 h-4" />
-                    Mark as Sent
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      variant="outline"
+                      onClick={() => markAsSent(generatedEmail.id)}
+                      className="gap-2"
+                      data-testid="mark-sent-btn"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Mark as Sent
+                    </Button>
+                    <Button 
+                      onClick={() => sendEmailViaGmail(generatedEmail.id)}
+                      disabled={sending}
+                      className="gap-2"
+                      data-testid="send-gmail-btn"
+                    >
+                      {sending ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                      {sending ? "Sending..." : "Send via Gmail"}
+                    </Button>
+                  </div>
                 )}
               </div>
             )}
