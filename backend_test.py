@@ -266,47 +266,7 @@ class AIGrowthAgentTester:
             
         return success, response
 
-    def test_linkedin_credentials_update(self):
-        """Test LinkedIn OAuth credentials saving"""
-        success, response = self.run_test(
-            "Save LinkedIn Credentials",
-            "POST",
-            "settings",
-            200,
-            data={
-                "linkedin_client_id": "test_linkedin_client_id", 
-                "linkedin_client_secret": "test_linkedin_client_secret"
-            }
-        )
-        return success, response
-
-    def test_gmail_oauth_login(self):
-        """Test Gmail OAuth login initiation"""
-        success, response = self.run_test(
-            "Gmail OAuth Login",
-            "GET",
-            "oauth/gmail/login",
-            200
-        )
-        
-        if success and 'auth_url' in response:
-            print(f"   Auth URL generated: {response['auth_url'][:50]}...")
-        
-        return success, response
-
-    def test_linkedin_oauth_login(self):
-        """Test LinkedIn OAuth login initiation"""
-        success, response = self.run_test(
-            "LinkedIn OAuth Login", 
-            "GET",
-            "oauth/linkedin/login",
-            200
-        )
-        
-        if success and 'auth_url' in response:
-            print(f"   Auth URL generated: {response['auth_url'][:50]}...")
-        
-        return success, response
+    # Removed OAuth endpoints - not part of current requirements
 
     def test_dashboard_stats(self):
         """Test dashboard stats to ensure core functionality still works"""
