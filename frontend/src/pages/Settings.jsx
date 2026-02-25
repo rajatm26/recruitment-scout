@@ -228,18 +228,34 @@ export default function Settings() {
                     {showBrightdataKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="brightdata-zone">Zone Name (Required)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="brightdata-zone"
+                  type="text"
+                  placeholder={settings?.brightdata?.zone || "serp_api"}
+                  value={brightdataZone}
+                  onChange={(e) => setBrightdataZone(e.target.value)}
+                  data-testid="brightdata-zone-input"
+                />
                 <Button onClick={saveBrightdataKey} disabled={saving} data-testid="save-brightdata-key-btn">
                   {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : "Save"}
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Current zone: <span className="font-mono">{settings?.brightdata?.zone || "serp_api"}</span>
+              </p>
             </div>
             <div className="p-3 bg-muted/50 rounded-lg text-sm">
-              <p className="font-medium mb-1">Get your Bright Data API key:</p>
+              <p className="font-medium mb-1">Setup Instructions:</p>
               <ol className="list-decimal list-inside text-muted-foreground space-y-1">
-                <li>Go to <a href="https://brightdata.com/cp/api_tokens" target="_blank" rel="noopener noreferrer" className="text-primary underline">Bright Data Dashboard</a></li>
-                <li>Navigate to API Tokens section</li>
-                <li>Create a new API token with SERP access</li>
-                <li>Copy and paste the token above</li>
+                <li>Go to <a href="https://brightdata.com/cp/zones" target="_blank" rel="noopener noreferrer" className="text-primary underline">Bright Data Zones</a></li>
+                <li>Create a new SERP API zone (e.g., "serp_api")</li>
+                <li>Go to <a href="https://brightdata.com/cp/api_tokens" target="_blank" rel="noopener noreferrer" className="text-primary underline">API Tokens</a> and create a token</li>
+                <li>Enter the zone name and API key above</li>
               </ol>
             </div>
             {settings?.brightdata?.configured && (
