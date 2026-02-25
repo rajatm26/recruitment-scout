@@ -778,39 +778,59 @@ async def search_jobs(
     job_titles: List[str] = Query(default=None),
     platforms: List[str] = Query(default=None),
     use_google_search: bool = Query(default=True),
+    use_brightdata: bool = Query(default=True),
     count: int = Query(default=30, ge=1, le=100)
 ):
-    """Search job listings from multiple platforms via Google Search"""
+    """Search job listings from multiple platforms via Bright Data SERP or Google Search"""
     
     all_jobs = []
+    scrape_method = "mock_data"
     
     if use_google_search:
-        # Use real Google search scraping
+        # Use real scraping
         search_titles = job_titles if job_titles else [
             "Software Engineer", "Backend Engineer", "Frontend Engineer", 
             "Full Stack Developer", "DevOps Engineer"
         ]
         
+        # Check if Bright Data is configured and should be used
+        brightdata_key = await get_brightdata_api_key()
+        use_bd = use_brightdata and bool(brightdata_key)
+        
         for country in countries:
             for title in search_titles[:3]:  # Limit to avoid rate limiting
                 try:
-                    jobs = await scrape_google_jobs(
-                        job_title=title,
-                        country=country,
-                        platforms=platforms,
-                        max_results=min(5, count // len(countries) // len(search_titles[:3]))
-                    )
+                    if use_bd:
+                        # Use Bright Data SERP API
+                        jobs = await scrape_jobs_with_brightdata(
+                            job_title=title,
+                            country=country,
+                            platforms=platforms,
+                            max_results=min(10, count // len(countries) // len(search_titles[:3]))
+                        )
+                        scrape_method = "brightdata"
+                    else:
+                        # Fallback to Google Search scraping
+                        jobs = await scrape_google_jobs(
+                            job_title=title,
+                            country=country,
+                            platforms=platforms,
+                            max_results=min(5, count // len(countries) // len(search_titles[:3]))
+                        )
+                        scrape_method = "google_search"
                     all_jobs.extend(jobs)
                 except Exception as e:
-                    logger.error(f"Google search error for {title} in {country}: {e}")
+                    logger.error(f"Search error for {title} in {country}: {e}")
                     continue
         
-        # If Google search returned few results, supplement with mock data
+        # If search returned few results, supplement with mock data
         if len(all_jobs) < count // 2:
-            logger.info("Supplementing with mock data due to limited Google results")
+            logger.info("Supplementing with mock data due to limited search results")
             mock_jobs = generate_mock_jobs(count - len(all_jobs))
             mock_jobs = [j for j in mock_jobs if j["country"] in countries]
             all_jobs.extend(mock_jobs)
+            if scrape_method != "mock_data":
+                scrape_method = f"{scrape_method}+mock"
     else:
         # Use mock data (fallback)
         all_jobs = generate_mock_jobs(count)
@@ -836,7 +856,8 @@ async def search_jobs(
     return {
         "jobs": unique_jobs, 
         "total": len(unique_jobs),
-        "source": "google_search" if use_google_search else "mock_data",
+        "source": scrape_method,
+        "brightdata_enabled": bool(await get_brightdata_api_key()),
         "platforms_searched": platforms or list(JOB_PLATFORMS.keys())
     }
 
