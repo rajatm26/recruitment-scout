@@ -237,8 +237,20 @@ export default function JobSearch() {
               Job Listings ({jobs.length})
             </h3>
             {searchSource && (
-              <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
-                {searchSource === "google_search" ? "Real Data" : "Mock Data"}
+              <span className={`text-xs px-2 py-0.5 rounded ${
+                searchSource.includes("brightdata") 
+                  ? "bg-orange-100 text-orange-700" 
+                  : searchSource === "google_search" 
+                    ? "bg-blue-100 text-blue-700" 
+                    : "bg-gray-100 text-gray-700"
+              }`}>
+                {searchSource.includes("brightdata") 
+                  ? "Bright Data" 
+                  : searchSource === "google_search" 
+                    ? "Google Search" 
+                    : searchSource.includes("mock") 
+                      ? "Mock Data" 
+                      : searchSource}
               </span>
             )}
           </div>
