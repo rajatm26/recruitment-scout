@@ -1392,26 +1392,69 @@ async def export_companies_csv():
     )
 
 # Pipeline Automation Endpoint
-async def _run_job_search(countries: List[str], count: int):
-    """Internal job search logic"""
-    mock_jobs = generate_mock_jobs(count)
-    filtered_jobs = [j for j in mock_jobs if j["country"] in countries]
+async def _run_job_search_real(countries: List[str], count: int, platforms: List[str] = None):
+    """Internal job search logic using REAL scraping (Bright Data or Google)"""
     
-    if filtered_jobs:
+    all_jobs = []
+    search_titles = ["Software Engineer", "Backend Engineer", "Frontend Engineer", "Full Stack Developer"]
+    
+    # Check if Bright Data is configured
+    brightdata_key = await get_brightdata_api_key()
+    use_bd = bool(brightdata_key)
+    
+    for country in countries:
+        for title in search_titles[:2]:  # Limit to avoid rate limiting
+            try:
+                if use_bd:
+                    jobs = await scrape_jobs_with_brightdata(
+                        job_title=title,
+                        country=country,
+                        platforms=platforms,
+                        max_results=min(10, count // len(countries) // 2)
+                    )
+                else:
+                    jobs = await scrape_google_jobs(
+                        job_title=title,
+                        country=country,
+                        platforms=platforms,
+                        max_results=min(5, count // len(countries) // 2)
+                    )
+                all_jobs.extend(jobs)
+            except Exception as e:
+                logger.error(f"Pipeline job search error: {e}")
+                continue
+    
+    # Dedupe by URL
+    seen_urls = set()
+    unique_jobs = []
+    for job in all_jobs:
+        if job["job_url"] not in seen_urls:
+            seen_urls.add(job["job_url"])
+            unique_jobs.append(job)
+    
+    unique_jobs = unique_jobs[:count]
+    
+    if unique_jobs:
         await db.job_listings.delete_many({})
-        docs_to_insert = [{k: v for k, v in job.items()} for job in filtered_jobs]
+        docs_to_insert = [{k: v for k, v in job.items()} for job in unique_jobs]
         await db.job_listings.insert_many(docs_to_insert)
     
-    return {"jobs": filtered_jobs, "total": len(filtered_jobs)}
+    return {"jobs": unique_jobs, "total": len(unique_jobs), "source": "brightdata" if use_bd else "google_search"}
 
 async def _qualify_companies_internal():
-    """Internal company qualification logic"""
+    """Internal company qualification logic using REAL job data"""
     jobs = await db.job_listings.find({}, {"_id": 0}).to_list(1000)
     
+    # Create companies from real job data (dedupe by company name)
     companies = []
+    seen_companies = set()
+    
     for job in jobs:
-        company = generate_mock_company(job)
-        companies.append(company)
+        company_name = job.get("company_name", "").lower().strip()
+        if company_name and company_name != "unknown company" and company_name not in seen_companies:
+            seen_companies.add(company_name)
+            company = create_company_from_job(job)
+            companies.append(company)
     
     if companies:
         await db.companies.delete_many({})
