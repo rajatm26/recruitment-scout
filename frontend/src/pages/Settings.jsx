@@ -176,7 +176,78 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        {/* Job Scraping */}
+        {/* Bright Data SERP API */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+                  <Zap className="w-5 h-5 text-orange-600" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">Bright Data SERP API</CardTitle>
+                  <CardDescription>Professional web scraping service</CardDescription>
+                </div>
+              </div>
+              <StatusBadge 
+                connected={settings?.brightdata?.configured} 
+                label={settings?.brightdata?.configured ? "Configured" : "Not Configured"} 
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="brightdata-key">API Key</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Input
+                    id="brightdata-key"
+                    type={showBrightdataKey ? "text" : "password"}
+                    placeholder={settings?.brightdata?.configured ? "••••••••••••••••" : "Enter your Bright Data API key"}
+                    value={brightdataKey}
+                    onChange={(e) => setBrightdataKey(e.target.value)}
+                    data-testid="brightdata-api-key-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowBrightdataKey(!showBrightdataKey)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showBrightdataKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <Button onClick={saveBrightdataKey} disabled={saving} data-testid="save-brightdata-key-btn">
+                  {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : "Save"}
+                </Button>
+              </div>
+            </div>
+            <div className="p-3 bg-muted/50 rounded-lg text-sm">
+              <p className="font-medium mb-1">Get your Bright Data API key:</p>
+              <ol className="list-decimal list-inside text-muted-foreground space-y-1">
+                <li>Go to <a href="https://brightdata.com/cp/api_tokens" target="_blank" rel="noopener noreferrer" className="text-primary underline">Bright Data Dashboard</a></li>
+                <li>Navigate to API Tokens section</li>
+                <li>Create a new API token with SERP access</li>
+                <li>Copy and paste the token above</li>
+              </ol>
+            </div>
+            {settings?.brightdata?.configured && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm">
+                <p className="text-green-800">
+                  <strong>Status:</strong> Bright Data is active. Job searches will use the SERP API for better results and reliability.
+                </p>
+              </div>
+            )}
+            {!settings?.brightdata?.configured && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+                <p className="text-amber-800">
+                  <strong>Note:</strong> Without Bright Data, job scraping uses direct Google Search which may be rate-limited.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Job Scraping Status */}
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -186,15 +257,23 @@ export default function Settings() {
                 </div>
                 <div>
                   <CardTitle className="text-lg">Job Board Scraping</CardTitle>
-                  <CardDescription>Real-time job search via Google</CardDescription>
+                  <CardDescription>
+                    {settings?.brightdata?.configured 
+                      ? "Powered by Bright Data SERP API" 
+                      : "Real-time job search via Google"
+                    }
+                  </CardDescription>
                 </div>
               </div>
-              <StatusBadge connected={true} label="Active" />
+              <StatusBadge connected={true} label={settings?.job_scraping?.method || "Active"} />
             </div>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Scrapes job listings from multiple platforms via Google Search. No API keys required.
+              {settings?.brightdata?.configured 
+                ? "Using Bright Data SERP API for reliable, high-volume job scraping with better success rates."
+                : "Scrapes job listings from multiple platforms via Google Search. Configure Bright Data above for better results."
+              }
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {["LinkedIn Jobs", "Indeed", "Wellfound", "RemoteOK", "remoterocketship", "EuroTechJobs", "TalentHubStaff", "TheirStack"].map(platform => (
