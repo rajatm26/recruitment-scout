@@ -474,6 +474,7 @@ async def scrape_jobs_with_brightdata(
                 google_url += f"&gl={gl_codes[country]}"
             
             data = {
+                "zone": "serp",  # Required zone parameter
                 "url": google_url,
                 "format": "json"
             }
