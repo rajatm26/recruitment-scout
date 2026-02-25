@@ -446,7 +446,7 @@ async def scrape_jobs_with_brightdata(
         "UK": "United Kingdom", 
         "Germany": "Germany"
     }
-    location = country_locations.get(country, "United States")
+    bd_location = country_locations.get(country, "United States")
     
     for platform_key in platforms:
         if platform_key not in JOB_PLATFORMS:
