@@ -422,6 +422,12 @@ async def get_brightdata_api_key():
     api_key = (settings or {}).get("brightdata_api_key") or BRIGHTDATA_API_KEY
     return api_key
 
+async def get_brightdata_zone():
+    """Get Bright Data zone name from settings or default"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    zone = (settings or {}).get("brightdata_zone") or "serp_api"
+    return zone
+
 async def scrape_jobs_with_brightdata(
     job_title: str,
     country: str,
@@ -439,6 +445,8 @@ async def scrape_jobs_with_brightdata(
         platforms = list(JOB_PLATFORMS.keys())
     
     all_jobs = []
+    brightdata_failed = False
+    zone = await get_brightdata_zone()
     
     # Map country to Bright Data location format
     country_locations = {
