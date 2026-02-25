@@ -985,15 +985,30 @@ async def get_available_platforms():
 # Company Qualification Endpoints
 @api_router.post("/companies/qualify")
 async def qualify_companies():
-    """Qualify companies from job listings against ICP"""
+    """Qualify companies from real scraped job listings against ICP"""
     jobs = await db.job_listings.find({}, {"_id": 0}).to_list(1000)
     
-    companies = []
-    for job in jobs:
-        company = generate_mock_company(job)
-        companies.append(company)
+    if not jobs:
+        return {
+            "companies": [],
+            "total": 0,
+            "qualified_count": 0,
+            "disqualified_count": 0,
+            "message": "No job listings found. Please run Job Search first to scrape real jobs."
+        }
     
-    # Store qualified companies (create copies)
+    # Create companies from real job data (dedupe by company name)
+    companies = []
+    seen_companies = set()
+    
+    for job in jobs:
+        company_name = job.get("company_name", "").lower().strip()
+        if company_name and company_name != "unknown company" and company_name not in seen_companies:
+            seen_companies.add(company_name)
+            company = create_company_from_job(job)
+            companies.append(company)
+    
+    # Store qualified companies
     if companies:
         await db.companies.delete_many({})
         docs_to_insert = [{k: v for k, v in c.items()} for c in companies]
@@ -1005,7 +1020,8 @@ async def qualify_companies():
         "companies": companies,
         "total": len(companies),
         "qualified_count": len(qualified),
-        "disqualified_count": len(companies) - len(qualified)
+        "disqualified_count": len(companies) - len(qualified),
+        "source": "real_job_data"
     }
 
 @api_router.get("/companies")
