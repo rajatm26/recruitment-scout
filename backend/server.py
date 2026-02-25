@@ -489,6 +489,11 @@ async def scrape_linkedin_jobs_brightdata(
                 
                 logger.info(f"Bright Data LinkedIn: Got {len(results) if isinstance(results, list) else 'non-list'} results")
                 
+                # Debug: Log the first result structure
+                if isinstance(results, list) and len(results) > 0:
+                    logger.info(f"Bright Data LinkedIn first result keys: {list(results[0].keys()) if isinstance(results[0], dict) else 'not dict'}")
+                    logger.info(f"Bright Data LinkedIn first result: {str(results[0])[:500]}")
+                
                 if isinstance(results, list):
                     for item in results[:max_results]:
                         try:
