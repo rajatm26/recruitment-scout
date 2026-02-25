@@ -434,7 +434,7 @@ async def scrape_jobs_with_brightdata(
     platforms: List[str] = None,
     max_results: int = 10
 ) -> List[dict]:
-    """Scrape job listings using Bright Data SERP API"""
+    """Scrape job listings using Bright Data SERP API (synchronous mode)"""
     
     api_key = await get_brightdata_api_key()
     if not api_key:
@@ -448,13 +448,9 @@ async def scrape_jobs_with_brightdata(
     brightdata_failed = False
     zone = await get_brightdata_zone()
     
-    # Map country to Bright Data location format
-    country_locations = {
-        "USA": "United States",
-        "UK": "United Kingdom", 
-        "Germany": "Germany"
-    }
-    bd_location = country_locations.get(country, "United States")
+    # Map country to Bright Data geo code
+    country_codes = {"USA": "us", "UK": "gb", "Germany": "de"}
+    geo_code = country_codes.get(country, "us")
     
     for platform_key in platforms:
         if platform_key not in JOB_PLATFORMS:
@@ -466,49 +462,47 @@ async def scrape_jobs_with_brightdata(
         search_query = f'site:{platform["site"]} "{job_title}" remote hiring'
         
         try:
-            # Use Bright Data SERP API via HTTP request
-            url = "https://api.brightdata.com/serp/req"
+            # Use Bright Data SERP API synchronous endpoint
+            # Format: https://api.brightdata.com/serp/req?zone=<zone>&query=<query>&country=<country>
+            base_url = "https://api.brightdata.com/serp/req"
+            
+            params = {
+                "zone": zone,
+                "query": search_query,
+                "country": geo_code,
+                "num": max_results,
+                "data_format": "parsed_light",  # Faster response with just organic results
+                "format": "json"
+            }
+            
             headers = {
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json"
             }
             
-            # Build Google search URL with proper parameters
-            google_url = f"https://www.google.com/search?q={quote_plus(search_query)}&num={max_results}&hl=en"
-            
-            # Add country-specific parameter
-            gl_codes = {"USA": "us", "UK": "gb", "Germany": "de"}
-            if country in gl_codes:
-                google_url += f"&gl={gl_codes[country]}"
-            
-            data = {
-                "zone": zone,  # Required zone parameter from settings
-                "url": google_url,
-                "format": "json"
-            }
-            
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                response = await client.post(url, headers=headers, json=data)
+            async with httpx.AsyncClient(timeout=60.0) as http_client:
+                response = await http_client.get(base_url, params=params, headers=headers)
+                
+                logger.info(f"Bright Data response status: {response.status_code}")
                 
                 if response.status_code == 200:
                     result = response.json()
                     
                     # Debug: Log the response structure
-                    logger.info(f"Bright Data response keys: {list(result.keys())}")
+                    logger.info(f"Bright Data response keys: {list(result.keys()) if isinstance(result, dict) else 'list'}")
                     
                     # Parse organic results - try multiple possible keys
-                    organic_results = result.get("organic", [])
-                    if not organic_results:
-                        organic_results = result.get("results", [])
-                    if not organic_results:
-                        organic_results = result.get("organic_results", [])
-                    if not organic_results:
-                        # Check if result itself is a list
-                        if isinstance(result, list):
-                            organic_results = result
-                        # Check for nested structure
-                        elif "data" in result:
+                    organic_results = []
+                    if isinstance(result, dict):
+                        organic_results = result.get("organic", [])
+                        if not organic_results:
+                            organic_results = result.get("results", [])
+                        if not organic_results:
+                            organic_results = result.get("organic_results", [])
+                        if not organic_results and "data" in result:
                             organic_results = result.get("data", {}).get("organic", [])
+                    elif isinstance(result, list):
+                        organic_results = result
                     
                     logger.info(f"Bright Data: Found {len(organic_results)} organic results for {platform['name']}")
                     
@@ -544,7 +538,7 @@ async def scrape_jobs_with_brightdata(
                     brightdata_failed = True
                     break
                 else:
-                    logger.error(f"Bright Data API error: {response.status_code} - {response.text}")
+                    logger.error(f"Bright Data API error: {response.status_code} - {response.text[:200]}")
                     brightdata_failed = True
                     
             # Small delay between requests
