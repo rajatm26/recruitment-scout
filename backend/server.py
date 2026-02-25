@@ -462,17 +462,17 @@ async def scrape_jobs_with_brightdata(
         search_query = f'site:{platform["site"]} "{job_title}" remote hiring'
         
         try:
-            # Use Bright Data SERP API synchronous endpoint
-            # Format: https://api.brightdata.com/serp/req?zone=<zone>&query=<query>&country=<country>
-            base_url = "https://api.brightdata.com/serp/req"
+            # Use Bright Data SERP API - correct endpoint
+            base_url = "https://api.brightdata.com/request"
             
-            params = {
+            # Build Google search URL
+            google_url = f"https://www.google.com/search?q={quote_plus(search_query)}&hl=en&gl={geo_code}&num={max_results}"
+            
+            payload = {
                 "zone": zone,
-                "query": search_query,
-                "country": geo_code,
-                "num": max_results,
-                "data_format": "parsed_light",  # Faster response with just organic results
-                "format": "json"
+                "url": google_url,
+                "format": "json",
+                "country": geo_code
             }
             
             headers = {
@@ -481,7 +481,7 @@ async def scrape_jobs_with_brightdata(
             }
             
             async with httpx.AsyncClient(timeout=60.0) as http_client:
-                response = await http_client.get(base_url, params=params, headers=headers)
+                response = await http_client.post(base_url, json=payload, headers=headers)
                 
                 logger.info(f"Bright Data response status: {response.status_code}")
                 
