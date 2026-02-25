@@ -493,11 +493,24 @@ async def scrape_jobs_with_brightdata(
                 if response.status_code == 200:
                     result = response.json()
                     
-                    # Parse organic results
+                    # Debug: Log the response structure
+                    logger.info(f"Bright Data response keys: {list(result.keys())}")
+                    
+                    # Parse organic results - try multiple possible keys
                     organic_results = result.get("organic", [])
                     if not organic_results:
-                        # Try alternative result structure
                         organic_results = result.get("results", [])
+                    if not organic_results:
+                        organic_results = result.get("organic_results", [])
+                    if not organic_results:
+                        # Check if result itself is a list
+                        if isinstance(result, list):
+                            organic_results = result
+                        # Check for nested structure
+                        elif "data" in result:
+                            organic_results = result.get("data", {}).get("organic", [])
+                    
+                    logger.info(f"Bright Data: Found {len(organic_results)} organic results for {platform['name']}")
                     
                     for item in organic_results[:max_results]:
                         try:
