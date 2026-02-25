@@ -101,6 +101,25 @@ export default function Settings() {
     }
   };
 
+  const saveBrightdataKey = async () => {
+    if (!brightdataKey.trim()) {
+      toast.error("Please enter Bright Data API key");
+      return;
+    }
+    
+    setSaving(true);
+    try {
+      await axios.post(`${API}/settings`, { brightdata_api_key: brightdataKey });
+      toast.success("Bright Data API key saved!");
+      setBrightdataKey("");
+      fetchSettings();
+    } catch (error) {
+      toast.error("Failed to save Bright Data API key");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const StatusBadge = ({ connected, label }) => (
     <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${
       connected 
