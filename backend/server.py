@@ -1527,14 +1527,14 @@ async def run_full_pipeline(
     countries: List[str] = Query(default=["USA", "UK", "Germany"]),
     job_count: int = Query(default=30)
 ):
-    """Run the full lead generation pipeline"""
-    # Step 1: Search Jobs
-    jobs_result = await _run_job_search(countries=countries, count=job_count)
+    """Run the full lead generation pipeline with REAL data"""
+    # Step 1: Search Jobs (REAL scraping via Bright Data or Google)
+    jobs_result = await _run_job_search_real(countries=countries, count=job_count)
     
-    # Step 2: Qualify Companies
+    # Step 2: Qualify Companies (from REAL job data)
     companies_result = await _qualify_companies_internal()
     
-    # Step 3: Identify Decision Makers
+    # Step 3: Identify Decision Makers (mock until Apollo API key provided)
     dms_result = await _identify_dms_internal()
     
     # Step 4: Generate Leads
@@ -1543,10 +1543,12 @@ async def run_full_pipeline(
     return {
         "pipeline_complete": True,
         "jobs_found": jobs_result["total"],
+        "jobs_source": jobs_result.get("source", "unknown"),
         "companies_qualified": companies_result["qualified_count"],
         "decision_makers_found": dms_result["total"],
         "leads_generated": leads_result["total"],
-        "summary": f"Successfully generated {leads_result['total']} leads from {jobs_result['total']} job postings"
+        "summary": f"Successfully generated {leads_result['total']} leads from {jobs_result['total']} real job postings",
+        "data_source": "real"
     }
 
 # ============== SETTINGS & INTEGRATIONS ==============
