@@ -1578,6 +1578,7 @@ class SettingsUpdate(BaseModel):
     smtp_email: Optional[str] = None
     smtp_password: Optional[str] = None
     brightdata_api_key: Optional[str] = None
+    brightdata_zone: Optional[str] = None
 
 @api_router.get("/settings")
 async def get_settings():
@@ -1588,6 +1589,7 @@ async def get_settings():
     brightdata_configured = bool(
         (settings and settings.get("brightdata_api_key")) or BRIGHTDATA_API_KEY
     )
+    brightdata_zone = (settings or {}).get("brightdata_zone") or "serp_api"
     
     return {
         "apollo": {
@@ -1606,6 +1608,7 @@ async def get_settings():
         "brightdata": {
             "configured": brightdata_configured,
             "api_key_set": bool(settings and settings.get("brightdata_api_key")),
+            "zone": brightdata_zone,
             "sdk_available": BRIGHTDATA_SDK_AVAILABLE
         },
         "openai": {
@@ -1627,6 +1630,8 @@ async def update_settings(settings: SettingsUpdate):
         update_data["smtp_password"] = settings.smtp_password
     if settings.brightdata_api_key is not None:
         update_data["brightdata_api_key"] = settings.brightdata_api_key
+    if settings.brightdata_zone is not None:
+        update_data["brightdata_zone"] = settings.brightdata_zone
     
     if update_data:
         update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
