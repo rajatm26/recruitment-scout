@@ -23,7 +23,8 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
-  Globe
+  Globe,
+  Zap
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -39,6 +40,8 @@ export default function Settings() {
   const [smtpEmail, setSmtpEmail] = useState("");
   const [smtpPassword, setSmtpPassword] = useState("");
   const [showSmtpPassword, setShowSmtpPassword] = useState(false);
+  const [brightdataKey, setBrightdataKey] = useState("");
+  const [showBrightdataKey, setShowBrightdataKey] = useState(false);
 
   const fetchSettings = async () => {
     setLoading(true);
