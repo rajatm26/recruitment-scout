@@ -8,7 +8,7 @@ from datetime import datetime
 
 def test_ai_email_generation():
     """Test AI email generation functionality specifically"""
-    base_url = "https://oak-outreach-engine.preview.emergentagent.com/api"
+    base_url = "https://remote-hire-finder.preview.emergentagent.com/api"
     
     print(f"[{datetime.now().strftime('%H:%M:%S')}] 🧪 Testing AI Email Generation...")
     

@@ -38,7 +38,7 @@ EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 APOLLO_API_KEY = os.environ.get('APOLLO_API_KEY', '')
 
 # Frontend URL for redirects
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://oak-outreach-engine.preview.emergentagent.com')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://remote-hire-finder.preview.emergentagent.com')
 
 # User Agent for scraping
 ua = UserAgent()

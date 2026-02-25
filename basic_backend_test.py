@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 
 class BackendAPITester:
-    def __init__(self, base_url="https://oak-outreach-engine.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://remote-hire-finder.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.session = requests.Session()
         self.session.headers.update({'Content-Type': 'application/json'})
