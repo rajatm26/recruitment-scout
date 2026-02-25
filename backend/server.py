@@ -429,13 +429,114 @@ async def get_brightdata_zone():
     zone = (settings or {}).get("brightdata_zone") or "serp_api"
     return zone
 
+# Bright Data Dataset IDs for different scrapers
+BRIGHTDATA_DATASETS = {
+    "linkedin_jobs": "gd_lpfll7v5hcqtkxl6l",  # LinkedIn Jobs Scraper
+    "indeed_jobs": "gd_l1viktl72eo2oknbzx",   # Indeed Jobs (if available)
+}
+
+async def scrape_linkedin_jobs_brightdata(
+    job_title: str,
+    country: str,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape LinkedIn jobs using Bright Data LinkedIn Jobs Scraper"""
+    
+    api_key = await get_brightdata_api_key()
+    if not api_key:
+        logger.warning("Bright Data API key not configured")
+        return []
+    
+    # Map country to LinkedIn location format
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom",
+        "Germany": "Germany"
+    }
+    location = country_locations.get(country, "United States")
+    
+    # Build LinkedIn job search URL
+    keywords = quote_plus(f"{job_title} remote")
+    linkedin_search_url = f"https://www.linkedin.com/jobs/search/?keywords={keywords}&location={quote_plus(location)}&f_WT=2"  # f_WT=2 is remote filter
+    
+    all_jobs = []
+    
+    try:
+        # Use Bright Data LinkedIn Jobs Scraper API (synchronous)
+        dataset_id = BRIGHTDATA_DATASETS["linkedin_jobs"]
+        api_url = f"https://api.brightdata.com/datasets/v3/scrape?dataset_id={dataset_id}&format=json"
+        
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Request payload - URL-based discovery
+        payload = [
+            {"url": linkedin_search_url}
+        ]
+        
+        logger.info(f"Bright Data LinkedIn Scraper: Searching for '{job_title}' in {country}")
+        logger.info(f"LinkedIn URL: {linkedin_search_url}")
+        
+        async with httpx.AsyncClient(timeout=120.0) as http_client:
+            response = await http_client.post(api_url, headers=headers, json=payload)
+            
+            logger.info(f"Bright Data LinkedIn response status: {response.status_code}")
+            
+            if response.status_code == 200:
+                results = response.json()
+                
+                logger.info(f"Bright Data LinkedIn: Got {len(results) if isinstance(results, list) else 'non-list'} results")
+                
+                if isinstance(results, list):
+                    for item in results[:max_results]:
+                        try:
+                            job_data = {
+                                "id": str(uuid.uuid4()),
+                                "company_name": item.get("company_name", "Unknown Company"),
+                                "job_title": item.get("job_title", item.get("title", "Unknown Position")),
+                                "job_url": item.get("url", item.get("job_url", "")),
+                                "location": item.get("job_location", item.get("location", location)),
+                                "country": country,
+                                "posted_date": item.get("posted_date", "Recently"),
+                                "tech_stack": [],  # LinkedIn doesn't always provide this
+                                "is_remote": True,  # We filtered for remote
+                                "company_size": item.get("company_size", "Unknown"),
+                                "source_platform": "LinkedIn Jobs",
+                                "snippet": item.get("job_description", "")[:300] if item.get("job_description") else "",
+                                "seniority_level": item.get("job_seniority_level", ""),
+                                "scrape_method": "brightdata_linkedin",
+                                "created_at": datetime.now(timezone.utc).isoformat()
+                            }
+                            all_jobs.append(job_data)
+                        except Exception as e:
+                            logger.warning(f"Error parsing LinkedIn job: {e}")
+                            continue
+                            
+                    logger.info(f"Bright Data LinkedIn: Parsed {len(all_jobs)} jobs")
+                else:
+                    logger.warning(f"Bright Data LinkedIn: Unexpected response format: {type(results)}")
+                    
+            elif response.status_code == 401:
+                logger.error("Bright Data: Invalid API key")
+            elif response.status_code == 402:
+                logger.error("Bright Data: Insufficient credits")
+            else:
+                logger.error(f"Bright Data LinkedIn error: {response.status_code} - {response.text[:300]}")
+                
+    except Exception as e:
+        logger.error(f"Bright Data LinkedIn scraping error: {e}")
+    
+    return all_jobs
+
 async def scrape_jobs_with_brightdata(
     job_title: str,
     country: str,
     platforms: List[str] = None,
     max_results: int = 10
 ) -> List[dict]:
-    """Scrape job listings using Bright Data SERP API via proxy method"""
+    """Scrape job listings using Bright Data scrapers"""
     
     api_key = await get_brightdata_api_key()
     if not api_key:
@@ -446,8 +547,20 @@ async def scrape_jobs_with_brightdata(
         platforms = list(JOB_PLATFORMS.keys())
     
     all_jobs = []
-    brightdata_failed = False
-    zone = await get_brightdata_zone()
+    
+    # Use LinkedIn Jobs Scraper if LinkedIn is in platforms
+    if "linkedin" in platforms:
+        linkedin_jobs = await scrape_linkedin_jobs_brightdata(job_title, country, max_results)
+        all_jobs.extend(linkedin_jobs)
+        logger.info(f"Got {len(linkedin_jobs)} jobs from LinkedIn via Bright Data")
+    
+    # If we got jobs from LinkedIn, return them
+    if all_jobs:
+        return all_jobs
+    
+    # Fallback to Google Search for other platforms
+    logger.info("No jobs from Bright Data LinkedIn, falling back to Google Search")
+    return await scrape_google_jobs(job_title, country, platforms, max_results)
     
     # Map country to geo code
     country_codes = {"USA": "us", "UK": "gb", "Germany": "de"}
