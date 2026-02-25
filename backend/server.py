@@ -435,7 +435,7 @@ async def scrape_jobs_with_brightdata(
     platforms: List[str] = None,
     max_results: int = 10
 ) -> List[dict]:
-    """Scrape job listings using Bright Data SERP API (synchronous mode)"""
+    """Scrape job listings using Bright Data SERP API via proxy method"""
     
     api_key = await get_brightdata_api_key()
     if not api_key:
@@ -449,9 +449,13 @@ async def scrape_jobs_with_brightdata(
     brightdata_failed = False
     zone = await get_brightdata_zone()
     
-    # Map country to Bright Data geo code
+    # Map country to geo code
     country_codes = {"USA": "us", "UK": "gb", "Germany": "de"}
     geo_code = country_codes.get(country, "us")
+    
+    # Bright Data proxy setup
+    # Format: brd-customer-<customer_id>-zone-<zone>:<password>@brd.superproxy.io:33335
+    # For API key auth, we use a different approach
     
     for platform_key in platforms:
         if platform_key not in JOB_PLATFORMS:
@@ -463,17 +467,16 @@ async def scrape_jobs_with_brightdata(
         search_query = f'site:{platform["site"]} "{job_title}" remote hiring'
         
         try:
-            # Use Bright Data SERP API - correct endpoint
-            base_url = "https://api.brightdata.com/request"
+            # Try direct Google scrape through Bright Data Web Unlocker
+            google_url = f"https://www.google.com/search?q={quote_plus(search_query)}&hl=en&gl={geo_code}&num=10"
             
-            # Build Google search URL
-            google_url = f"https://www.google.com/search?q={quote_plus(search_query)}&hl=en&gl={geo_code}&num={max_results}"
+            # Use Web Unlocker API
+            web_unlocker_url = "https://api.brightdata.com/request"
             
             payload = {
                 "zone": zone,
                 "url": google_url,
-                "format": "json",
-                "country": geo_code
+                "format": "raw"  # Get raw HTML to parse ourselves
             }
             
             headers = {
@@ -482,70 +485,75 @@ async def scrape_jobs_with_brightdata(
             }
             
             async with httpx.AsyncClient(timeout=60.0) as http_client:
-                response = await http_client.post(base_url, json=payload, headers=headers)
+                response = await http_client.post(web_unlocker_url, json=payload, headers=headers)
                 
                 logger.info(f"Bright Data response status: {response.status_code}")
                 
                 if response.status_code == 200:
                     result = response.json()
                     
-                    # Debug: Log the response structure
-                    logger.info(f"Bright Data response keys: {list(result.keys()) if isinstance(result, dict) else 'list'}")
+                    # Get the body content (HTML)
+                    body = result.get("body", "")
                     
-                    # The response has body field containing the actual SERP data
-                    body = result.get("body", result)
-                    if isinstance(body, str):
-                        try:
-                            body = json.loads(body)
-                        except:
-                            # Body might be HTML, try to parse it
-                            logger.info(f"Bright Data body is string (HTML), length: {len(body)}")
-                            body = {}
-                    
-                    # Parse organic results - try multiple possible keys
-                    organic_results = []
-                    if isinstance(body, dict):
-                        organic_results = body.get("organic", [])
-                        if not organic_results:
-                            organic_results = body.get("results", [])
-                        if not organic_results:
-                            organic_results = body.get("organic_results", [])
-                        if not organic_results and "data" in body:
-                            organic_results = body.get("data", {}).get("organic", [])
-                    elif isinstance(body, list):
-                        organic_results = body
-                    
-                    logger.info(f"Bright Data: Found {len(organic_results)} organic results for {platform['name']}")
-                    
-                    for item in organic_results[:max_results]:
-                        try:
-                            title = item.get("title", "")
-                            link = item.get("link", "") or item.get("url", "")
-                            snippet = item.get("snippet", "") or item.get("description", "")
-                            
-                            if not title or not link:
-                                continue
-                            
-                            # Parse job details
-                            job_data = parse_job_from_search_result(
-                                title=title,
-                                url=link,
-                                snippet=snippet,
-                                platform=platform["name"],
-                                country=country
-                            )
-                            
-                            if job_data:
-                                job_data["scrape_method"] = "brightdata"
-                                all_jobs.append(job_data)
+                    if body and len(body) > 100:
+                        logger.info(f"Bright Data: Got HTML response, length: {len(body)}")
+                        
+                        # Parse Google search results from HTML
+                        soup = BeautifulSoup(body, 'html.parser')
+                        
+                        # Find search result divs
+                        search_results = soup.select('div.g') or soup.select('div[data-hveid]')
+                        
+                        logger.info(f"Found {len(search_results)} search result divs")
+                        
+                        for item in search_results[:max_results]:
+                            try:
+                                # Extract title
+                                title_elem = item.select_one('h3')
+                                title = title_elem.get_text(strip=True) if title_elem else ""
                                 
-                        except Exception as e:
-                            logger.warning(f"Error parsing Bright Data result: {e}")
-                            continue
-                    
-                    logger.info(f"Bright Data: Found {len(organic_results)} results for {platform['name']} in {country}")
+                                # Extract URL
+                                link_elem = item.select_one('a[href^="http"]') or item.select_one('a[href^="/url"]')
+                                link = ""
+                                if link_elem:
+                                    href = link_elem.get('href', '')
+                                    if href.startswith('/url?'):
+                                        # Parse Google redirect URL
+                                        parsed = parse_qs(urlparse(href).query)
+                                        link = parsed.get('q', [href])[0]
+                                    else:
+                                        link = href
+                                
+                                # Extract snippet
+                                snippet_elem = item.select_one('div.VwiC3b') or item.select_one('span.aCOpRe')
+                                snippet = snippet_elem.get_text(strip=True) if snippet_elem else ""
+                                
+                                if not title or not link:
+                                    continue
+                                
+                                # Parse job details
+                                job_data = parse_job_from_search_result(
+                                    title=title,
+                                    url=link,
+                                    snippet=snippet,
+                                    platform=platform["name"],
+                                    country=country
+                                )
+                                
+                                if job_data:
+                                    job_data["scrape_method"] = "brightdata"
+                                    all_jobs.append(job_data)
+                                    
+                            except Exception as e:
+                                logger.warning(f"Error parsing search result: {e}")
+                                continue
+                        
+                        logger.info(f"Bright Data: Parsed {len(all_jobs)} jobs for {platform['name']} in {country}")
+                    else:
+                        logger.warning(f"Bright Data: Empty body for {platform['name']}")
+                        
                 elif response.status_code == 422 and "Unknown zone" in response.text:
-                    logger.error(f"Bright Data zone '{zone}' not found. Please configure correct zone in Bright Data dashboard.")
+                    logger.error(f"Bright Data zone '{zone}' not found. Please configure correct zone.")
                     brightdata_failed = True
                     break
                 else:
