@@ -579,9 +579,9 @@ async def scrape_jobs_with_brightdata(
     
     all_jobs = []
     
-    # Use LinkedIn Jobs Scraper if LinkedIn is in platforms
+    # Try LinkedIn Jobs Scraper first (async - will trigger but not wait too long)
     if "linkedin" in platforms:
-        linkedin_jobs = await scrape_linkedin_jobs_brightdata(job_title, country, max_results)
+        linkedin_jobs = await scrape_linkedin_jobs_brightdata(job_title, country, min(max_results, 20))
         all_jobs.extend(linkedin_jobs)
         logger.info(f"Got {len(linkedin_jobs)} jobs from LinkedIn via Bright Data")
     
@@ -589,7 +589,7 @@ async def scrape_jobs_with_brightdata(
     if all_jobs:
         return all_jobs
     
-    # Fallback to Google Search for other platforms
+    # Fallback to Google Search for all platforms (faster, more reliable for demo)
     logger.info("No jobs from Bright Data LinkedIn, falling back to Google Search")
     return await scrape_google_jobs(job_title, country, platforms, max_results)
 
