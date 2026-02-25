@@ -823,18 +823,15 @@ async def search_jobs(
                     logger.error(f"Search error for {title} in {country}: {e}")
                     continue
         
-        # If search returned few results, supplement with mock data
-        if len(all_jobs) < count // 2:
-            logger.info("Supplementing with mock data due to limited search results")
-            mock_jobs = generate_mock_jobs(count - len(all_jobs))
-            mock_jobs = [j for j in mock_jobs if j["country"] in countries]
-            all_jobs.extend(mock_jobs)
-            if scrape_method != "mock_data":
-                scrape_method = f"{scrape_method}+mock"
+        # Log results - NO MORE MOCK DATA FALLBACK
+        if len(all_jobs) == 0:
+            logger.warning("No jobs found from real scraping - returning empty results")
+        else:
+            logger.info(f"Found {len(all_jobs)} real jobs from {scrape_method}")
     else:
-        # Use mock data (fallback)
-        all_jobs = generate_mock_jobs(count)
-        all_jobs = [j for j in all_jobs if j["country"] in countries]
+        # When use_google_search is False, return empty (no mock data)
+        logger.info("Scraping disabled - returning empty results")
+        all_jobs = []
     
     # Remove duplicates by URL
     seen_urls = set()
