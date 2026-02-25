@@ -440,7 +440,7 @@ async def scrape_linkedin_jobs_brightdata(
     country: str,
     max_results: int = 10
 ) -> List[dict]:
-    """Scrape LinkedIn jobs using Bright Data LinkedIn Jobs Scraper"""
+    """Scrape LinkedIn jobs using Bright Data LinkedIn Jobs Scraper (async trigger + poll)"""
     
     api_key = await get_brightdata_api_key()
     if not api_key:
@@ -457,14 +457,14 @@ async def scrape_linkedin_jobs_brightdata(
     
     # Build LinkedIn job search URL
     keywords = quote_plus(f"{job_title} remote")
-    linkedin_search_url = f"https://www.linkedin.com/jobs/search/?keywords={keywords}&location={quote_plus(location)}&f_WT=2"  # f_WT=2 is remote filter
+    linkedin_search_url = f"https://www.linkedin.com/jobs/search/?keywords={keywords}&location={quote_plus(location)}&f_WT=2"
     
     all_jobs = []
     
     try:
-        # Use Bright Data LinkedIn Jobs Scraper API (synchronous)
+        # Use Bright Data LinkedIn Jobs Scraper API (async trigger)
         dataset_id = BRIGHTDATA_DATASETS["linkedin_jobs"]
-        api_url = f"https://api.brightdata.com/datasets/v3/scrape?dataset_id={dataset_id}&format=json"
+        trigger_url = f"https://api.brightdata.com/datasets/v3/trigger?dataset_id={dataset_id}&format=json&type=discover_new&discover_by=url"
         
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -477,62 +477,88 @@ async def scrape_linkedin_jobs_brightdata(
         ]
         
         logger.info(f"Bright Data LinkedIn Scraper: Searching for '{job_title}' in {country}")
-        logger.info(f"LinkedIn URL: {linkedin_search_url}")
         
         async with httpx.AsyncClient(timeout=120.0) as http_client:
-            response = await http_client.post(api_url, headers=headers, json=payload)
+            # Trigger the scrape
+            response = await http_client.post(trigger_url, headers=headers, json=payload)
             
-            logger.info(f"Bright Data LinkedIn response status: {response.status_code}")
+            logger.info(f"Bright Data LinkedIn trigger response: {response.status_code}")
             
             if response.status_code == 200:
-                results = response.json()
+                trigger_result = response.json()
+                snapshot_id = trigger_result.get("snapshot_id")
                 
-                logger.info(f"Bright Data LinkedIn: Got {len(results) if isinstance(results, list) else 'non-list'} results")
+                logger.info(f"Bright Data LinkedIn: Snapshot ID: {snapshot_id}")
                 
-                # Debug: Log the first result structure
-                if isinstance(results, list) and len(results) > 0:
-                    logger.info(f"Bright Data LinkedIn first result keys: {list(results[0].keys()) if isinstance(results[0], dict) else 'not dict'}")
-                    logger.info(f"Bright Data LinkedIn first result: {str(results[0])[:500]}")
-                
-                if isinstance(results, list):
-                    for item in results[:max_results]:
-                        try:
-                            job_data = {
-                                "id": str(uuid.uuid4()),
-                                "company_name": item.get("company_name", "Unknown Company"),
-                                "job_title": item.get("job_title", item.get("title", "Unknown Position")),
-                                "job_url": item.get("url", item.get("job_url", "")),
-                                "location": item.get("job_location", item.get("location", location)),
-                                "country": country,
-                                "posted_date": item.get("posted_date", "Recently"),
-                                "tech_stack": [],  # LinkedIn doesn't always provide this
-                                "is_remote": True,  # We filtered for remote
-                                "company_size": item.get("company_size", "Unknown"),
-                                "source_platform": "LinkedIn Jobs",
-                                "snippet": item.get("job_description", "")[:300] if item.get("job_description") else "",
-                                "seniority_level": item.get("job_seniority_level", ""),
-                                "scrape_method": "brightdata_linkedin",
-                                "created_at": datetime.now(timezone.utc).isoformat()
-                            }
-                            all_jobs.append(job_data)
-                        except Exception as e:
-                            logger.warning(f"Error parsing LinkedIn job: {e}")
-                            continue
-                            
-                    logger.info(f"Bright Data LinkedIn: Parsed {len(all_jobs)} jobs")
-                else:
-                    logger.warning(f"Bright Data LinkedIn: Unexpected response format: {type(results)}")
+                if snapshot_id:
+                    # Poll for results (wait up to 60 seconds)
+                    status_url = f"https://api.brightdata.com/datasets/v3/progress/{snapshot_id}"
                     
+                    for attempt in range(12):  # 12 attempts * 5 seconds = 60 seconds
+                        await asyncio.sleep(5)
+                        
+                        status_response = await http_client.get(status_url, headers=headers)
+                        
+                        if status_response.status_code == 200:
+                            status = status_response.json()
+                            state = status.get("status", "")
+                            
+                            logger.info(f"Bright Data LinkedIn: Status = {state} (attempt {attempt + 1})")
+                            
+                            if state == "ready":
+                                # Get the results
+                                results_url = f"https://api.brightdata.com/datasets/v3/snapshot/{snapshot_id}?format=json"
+                                results_response = await http_client.get(results_url, headers=headers)
+                                
+                                if results_response.status_code == 200:
+                                    results = results_response.json()
+                                    
+                                    logger.info(f"Bright Data LinkedIn: Got {len(results) if isinstance(results, list) else 0} results")
+                                    
+                                    if isinstance(results, list):
+                                        for item in results[:max_results]:
+                                            try:
+                                                job_data = {
+                                                    "id": str(uuid.uuid4()),
+                                                    "company_name": item.get("company_name", item.get("company", "Unknown Company")),
+                                                    "job_title": item.get("job_title", item.get("title", "Unknown Position")),
+                                                    "job_url": item.get("url", item.get("job_url", item.get("link", ""))),
+                                                    "location": item.get("job_location", item.get("location", location)),
+                                                    "country": country,
+                                                    "posted_date": item.get("posted_date", item.get("date_posted", "Recently")),
+                                                    "tech_stack": [],
+                                                    "is_remote": True,
+                                                    "company_size": item.get("company_size", "Unknown"),
+                                                    "source_platform": "LinkedIn Jobs",
+                                                    "snippet": (item.get("job_description", item.get("description", "")) or "")[:300],
+                                                    "seniority_level": item.get("job_seniority_level", item.get("seniority", "")),
+                                                    "scrape_method": "brightdata_linkedin",
+                                                    "created_at": datetime.now(timezone.utc).isoformat()
+                                                }
+                                                all_jobs.append(job_data)
+                                            except Exception as e:
+                                                logger.warning(f"Error parsing LinkedIn job: {e}")
+                                                continue
+                                
+                                break
+                            elif state == "failed":
+                                logger.error("Bright Data LinkedIn: Scrape failed")
+                                break
+                        else:
+                            logger.warning(f"Bright Data status check failed: {status_response.status_code}")
+                            
             elif response.status_code == 401:
                 logger.error("Bright Data: Invalid API key")
             elif response.status_code == 402:
                 logger.error("Bright Data: Insufficient credits")
             else:
-                logger.error(f"Bright Data LinkedIn error: {response.status_code} - {response.text[:300]}")
+                error_text = response.text[:300] if response.text else "No error text"
+                logger.error(f"Bright Data LinkedIn trigger error: {response.status_code} - {error_text}")
                 
     except Exception as e:
         logger.error(f"Bright Data LinkedIn scraping error: {e}")
     
+    logger.info(f"Bright Data LinkedIn: Final job count = {len(all_jobs)}")
     return all_jobs
 
 async def scrape_jobs_with_brightdata(
