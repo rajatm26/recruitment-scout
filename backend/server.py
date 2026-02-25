@@ -491,18 +491,28 @@ async def scrape_jobs_with_brightdata(
                     # Debug: Log the response structure
                     logger.info(f"Bright Data response keys: {list(result.keys()) if isinstance(result, dict) else 'list'}")
                     
+                    # The response has body field containing the actual SERP data
+                    body = result.get("body", result)
+                    if isinstance(body, str):
+                        try:
+                            body = json.loads(body)
+                        except:
+                            # Body might be HTML, try to parse it
+                            logger.info(f"Bright Data body is string (HTML), length: {len(body)}")
+                            body = {}
+                    
                     # Parse organic results - try multiple possible keys
                     organic_results = []
-                    if isinstance(result, dict):
-                        organic_results = result.get("organic", [])
+                    if isinstance(body, dict):
+                        organic_results = body.get("organic", [])
                         if not organic_results:
-                            organic_results = result.get("results", [])
+                            organic_results = body.get("results", [])
                         if not organic_results:
-                            organic_results = result.get("organic_results", [])
-                        if not organic_results and "data" in result:
-                            organic_results = result.get("data", {}).get("organic", [])
-                    elif isinstance(result, list):
-                        organic_results = result
+                            organic_results = body.get("organic_results", [])
+                        if not organic_results and "data" in body:
+                            organic_results = body.get("data", {}).get("organic", [])
+                    elif isinstance(body, list):
+                        organic_results = body
                     
                     logger.info(f"Bright Data: Found {len(organic_results)} organic results for {platform['name']}")
                     
