@@ -342,9 +342,12 @@ export default function JobSearch() {
       {/* Info Banner */}
       <div className="mt-6 p-4 bg-primary/5 border border-primary/20 rounded-xl">
         <p className="text-sm text-foreground">
-          <strong>Real-Time Scraping:</strong> Job listings are scraped via Google Search from LinkedIn, Indeed, 
-          Wellfound, RemoteOK, remoterocketship, EuroTechJobs, and TalentHubStaff. Results may vary based on 
-          Google's rate limiting.
+          <strong>Job Scraping:</strong> Job listings are scraped from LinkedIn, Indeed, 
+          Wellfound, RemoteOK, remoterocketship, EuroTechJobs, TalentHubStaff, and TheirStack. 
+          {searchSource?.includes("brightdata") 
+            ? " Using Bright Data SERP API for reliable, high-volume scraping."
+            : " Configure Bright Data in Settings for better results and higher volume."
+          }
         </p>
       </div>
     </div>
