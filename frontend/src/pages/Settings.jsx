@@ -42,12 +42,17 @@ export default function Settings() {
   const [showSmtpPassword, setShowSmtpPassword] = useState(false);
   const [brightdataKey, setBrightdataKey] = useState("");
   const [showBrightdataKey, setShowBrightdataKey] = useState(false);
+  const [brightdataZone, setBrightdataZone] = useState("");
 
   const fetchSettings = async () => {
     setLoading(true);
     try {
       const response = await axios.get(`${API}/settings`);
       setSettings(response.data);
+      // Pre-fill zone if set
+      if (response.data?.brightdata?.zone) {
+        setBrightdataZone(response.data.brightdata.zone);
+      }
     } catch (error) {
       console.error("Failed to fetch settings:", error);
     } finally {
