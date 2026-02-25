@@ -5,7 +5,7 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - Identifies product companies in USA, UK, and Germany actively hiring remote engineers
 - Generates personalized outreach emails to decision makers
 - Executes all steps sequentially with decision logic and filtering
-- Scrapes jobs from 8 platforms via Google Search
+- Scrapes jobs from 8 platforms via Google Search or Bright Data SERP API
 - Processes legacy 250k company database with ICP matching
 
 ## Architecture
@@ -15,10 +15,10 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - **Backend**: FastAPI (Python 3.11)
 - **Database**: MongoDB
 - **AI Integration**: OpenAI GPT-5.2 via emergentintegrations library
-- **Job Scraping**: Google Search (8 platforms, no API keys needed)
+- **Job Scraping**: Bright Data SERP API (primary) or Google Search (fallback)
 
 ### Core Components
-1. **Job Search Module** - Real-time Google Search scraping from 8 platforms
+1. **Job Search Module** - Bright Data SERP or Google Search scraping from 8 platforms
 2. **Company Qualification** - ICP scoring (5-point scale)
 3. **Decision Maker Identification** - Apollo API integration
 4. **Lead Generation** - Creates CRM-ready lead records
@@ -32,9 +32,16 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 2. **Sales Team** - Uses leads for outreach
 3. **Marketing** - Analyzes conversion funnel data
 
-## What's Been Implemented (Jan 2026)
+## What's Been Implemented (Dec 2025)
 
-### Job Platforms Scraped (via Google Search) - 8 Total
+### Bright Data Integration (NEW - Dec 2025)
+- ✅ Bright Data SERP API integration for job scraping
+- ✅ API key configuration in Settings page
+- ✅ Automatic fallback to Google Search if Bright Data not configured
+- ✅ SDK support (brightdata-sdk v2.2.1)
+- ✅ Status indicator showing scraping method in Job Search page
+
+### Job Platforms Scraped (via Bright Data/Google Search) - 8 Total
 - ✅ LinkedIn Jobs
 - ✅ Indeed
 - ✅ Wellfound
@@ -42,9 +49,9 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - ✅ remoterocketship
 - ✅ EuroTechJobs
 - ✅ TalentHubStaff
-- ✅ **TheirStack** (NEW)
+- ✅ TheirStack
 
-### Old Data Manager Module (NEW)
+### Old Data Manager Module
 - ✅ Excel file upload (.xlsx, .xls, .csv)
 - ✅ Duplicate detection (skip existing companies)
 - ✅ Auto-column mapping (company_name, website, industry, etc.)
@@ -58,7 +65,8 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - ✅ "OLD DATA" remarks in leads
 
 ### Backend APIs
-- ✅ `/api/jobs/search` - Google Search scraping (8 platforms)
+- ✅ `/api/jobs/search` - Bright Data SERP or Google Search scraping (8 platforms)
+- ✅ `/api/settings` - Includes Bright Data API key configuration
 - ✅ `/api/old-data/upload` - Excel file upload
 - ✅ `/api/old-data/status` - Processing progress
 - ✅ `/api/old-data/process-batch` - Trigger batch processing
@@ -68,19 +76,40 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 
 ### Frontend Pages
 - ✅ Dashboard with stats, funnel visualization
-- ✅ Job Search with 8 platform filters
+- ✅ Job Search with 8 platform filters and source indicator
 - ✅ Companies with ICP scoring
 - ✅ Decision Makers with role badges
 - ✅ Email Generator with AI personalization
 - ✅ Leads CRM with "OLD DATA" badge highlighting
-- ✅ **Old Data Manager** (NEW) - Upload, process, track progress
-- ✅ Settings with all integrations
+- ✅ Old Data Manager - Upload, process, track progress
+- ✅ Settings with Bright Data, Apollo, Gmail, OpenAI integrations
 
 ### Integrations
 - ✅ **OpenAI GPT-5.2** - Connected via Emergent key
-- ✅ **Google Search** - Job scraping (8 platforms)
+- ✅ **Bright Data SERP API** - Professional web scraping (NEW)
+- ✅ **Google Search** - Fallback job scraping
 - ✅ **Apollo.io** - API key input ready
 - ✅ **Gmail SMTP** - Placeholder mode
+
+## Bright Data Integration Details (NEW)
+
+### How It Works
+1. User adds Bright Data API key in Settings page
+2. Job Search automatically uses Bright Data SERP API when configured
+3. Falls back to direct Google Search if not configured
+4. Source indicator shows which method is being used
+
+### Benefits of Bright Data
+- Higher volume scraping without rate limits
+- Better success rates and reliability
+- Structured JSON responses
+- Geographic targeting support
+
+### Getting Started
+1. Go to Settings page
+2. Click "Bright Data Dashboard" link
+3. Create API token with SERP access
+4. Paste token and save
 
 ## Old Data Processing Details
 
@@ -108,6 +137,7 @@ Build an autonomous AI Growth Agent for Oak Tree Software that:
 - [ ] Upload actual 250k Excel file
 - [ ] Add Apollo API key for real DM data
 - [ ] Configure Gmail SMTP for real sending
+- [ ] Add Bright Data API key for production use
 
 ### P1 (High Priority)
 - [ ] Scheduled batch processing (cron job)
