@@ -107,19 +107,26 @@ export default function Settings() {
   };
 
   const saveBrightdataKey = async () => {
-    if (!brightdataKey.trim()) {
-      toast.error("Please enter Bright Data API key");
+    if (!brightdataKey.trim() && !brightdataZone.trim()) {
+      toast.error("Please enter Bright Data API key or zone name");
       return;
     }
     
     setSaving(true);
     try {
-      await axios.post(`${API}/settings`, { brightdata_api_key: brightdataKey });
-      toast.success("Bright Data API key saved!");
+      const payload = {};
+      if (brightdataKey.trim()) {
+        payload.brightdata_api_key = brightdataKey;
+      }
+      if (brightdataZone.trim()) {
+        payload.brightdata_zone = brightdataZone;
+      }
+      await axios.post(`${API}/settings`, payload);
+      toast.success("Bright Data settings saved!");
       setBrightdataKey("");
       fetchSettings();
     } catch (error) {
-      toast.error("Failed to save Bright Data API key");
+      toast.error("Failed to save Bright Data settings");
     } finally {
       setSaving(false);
     }
