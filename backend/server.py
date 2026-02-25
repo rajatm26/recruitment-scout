@@ -482,7 +482,7 @@ async def scrape_jobs_with_brightdata(
                 google_url += f"&gl={gl_codes[country]}"
             
             data = {
-                "zone": "serp",  # Required zone parameter
+                "zone": zone,  # Required zone parameter from settings
                 "url": google_url,
                 "format": "json"
             }
@@ -526,6 +526,10 @@ async def scrape_jobs_with_brightdata(
                             continue
                     
                     logger.info(f"Bright Data: Found {len(organic_results)} results for {platform['name']} in {country}")
+                elif response.status_code == 422 and "Unknown zone" in response.text:
+                    logger.error(f"Bright Data zone '{zone}' not found. Please configure correct zone in Bright Data dashboard.")
+                    brightdata_failed = True
+                    break
                 else:
                     logger.error(f"Bright Data API error: {response.status_code} - {response.text}")
                     
