@@ -414,6 +414,212 @@ def parse_job_from_search_result(title: str, url: str, snippet: str, platform: s
         "created_at": datetime.now(timezone.utc).isoformat()
     }
 
+# ============== BRIGHT DATA SERP SCRAPER ==============
+
+async def get_brightdata_api_key():
+    """Get Bright Data API key from settings or env"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    api_key = (settings or {}).get("brightdata_api_key") or BRIGHTDATA_API_KEY
+    return api_key
+
+async def scrape_jobs_with_brightdata(
+    job_title: str,
+    country: str,
+    platforms: List[str] = None,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape job listings using Bright Data SERP API"""
+    
+    api_key = await get_brightdata_api_key()
+    if not api_key:
+        logger.warning("Bright Data API key not configured, falling back to Google scraping")
+        return await scrape_google_jobs(job_title, country, platforms, max_results)
+    
+    if platforms is None:
+        platforms = list(JOB_PLATFORMS.keys())
+    
+    all_jobs = []
+    
+    # Map country to Bright Data location format
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom", 
+        "Germany": "Germany"
+    }
+    location = country_locations.get(country, "United States")
+    
+    for platform_key in platforms:
+        if platform_key not in JOB_PLATFORMS:
+            continue
+            
+        platform = JOB_PLATFORMS[platform_key]
+        
+        # Build search query with site filter
+        search_query = f'site:{platform["site"]} "{job_title}" remote hiring'
+        
+        try:
+            # Use Bright Data SERP API via HTTP request
+            url = "https://api.brightdata.com/serp/req"
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            # Build Google search URL with proper parameters
+            google_url = f"https://www.google.com/search?q={quote_plus(search_query)}&num={max_results}&hl=en"
+            
+            # Add country-specific parameter
+            gl_codes = {"USA": "us", "UK": "gb", "Germany": "de"}
+            if country in gl_codes:
+                google_url += f"&gl={gl_codes[country]}"
+            
+            data = {
+                "url": google_url,
+                "format": "json"
+            }
+            
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(url, headers=headers, json=data)
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    
+                    # Parse organic results
+                    organic_results = result.get("organic", [])
+                    if not organic_results:
+                        # Try alternative result structure
+                        organic_results = result.get("results", [])
+                    
+                    for item in organic_results[:max_results]:
+                        try:
+                            title = item.get("title", "")
+                            link = item.get("link", "") or item.get("url", "")
+                            snippet = item.get("snippet", "") or item.get("description", "")
+                            
+                            if not title or not link:
+                                continue
+                            
+                            # Parse job details
+                            job_data = parse_job_from_search_result(
+                                title=title,
+                                url=link,
+                                snippet=snippet,
+                                platform=platform["name"],
+                                country=country
+                            )
+                            
+                            if job_data:
+                                job_data["scrape_method"] = "brightdata"
+                                all_jobs.append(job_data)
+                                
+                        except Exception as e:
+                            logger.warning(f"Error parsing Bright Data result: {e}")
+                            continue
+                    
+                    logger.info(f"Bright Data: Found {len(organic_results)} results for {platform['name']} in {country}")
+                else:
+                    logger.error(f"Bright Data API error: {response.status_code} - {response.text}")
+                    
+            # Small delay between requests
+            await asyncio.sleep(0.5)
+            
+        except Exception as e:
+            logger.error(f"Bright Data scraping error for {platform['name']}: {e}")
+            continue
+    
+    return all_jobs
+
+async def scrape_jobs_with_brightdata_sdk(
+    job_title: str,
+    country: str,
+    platforms: List[str] = None,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape job listings using Bright Data SDK (if available)"""
+    
+    if not BRIGHTDATA_SDK_AVAILABLE:
+        logger.info("Bright Data SDK not available, using HTTP API")
+        return await scrape_jobs_with_brightdata(job_title, country, platforms, max_results)
+    
+    api_key = await get_brightdata_api_key()
+    if not api_key:
+        logger.warning("Bright Data API key not configured")
+        return await scrape_google_jobs(job_title, country, platforms, max_results)
+    
+    if platforms is None:
+        platforms = list(JOB_PLATFORMS.keys())
+    
+    all_jobs = []
+    
+    # Map country to location
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom",
+        "Germany": "Germany"
+    }
+    location = country_locations.get(country, "United States")
+    
+    try:
+        bd_client = BrightDataClient(api_token=api_key)
+        
+        for platform_key in platforms:
+            if platform_key not in JOB_PLATFORMS:
+                continue
+                
+            platform = JOB_PLATFORMS[platform_key]
+            
+            # Build search query
+            search_query = f'site:{platform["site"]} "{job_title}" remote hiring'
+            
+            try:
+                # Use SDK for Google search
+                results = bd_client.search.google(
+                    query=search_query,
+                    location=location,
+                    language="en",
+                    num_results=max_results
+                )
+                
+                if results.success:
+                    logger.info(f"Bright Data SDK: Cost ${results.cost:.4f}, Time {results.elapsed_ms:.2f}ms")
+                    
+                    for item in results.data[:max_results]:
+                        try:
+                            title = item.get("title", "")
+                            link = item.get("url", "") or item.get("link", "")
+                            snippet = item.get("snippet", "") or item.get("description", "")
+                            
+                            if not title or not link:
+                                continue
+                            
+                            job_data = parse_job_from_search_result(
+                                title=title,
+                                url=link,
+                                snippet=snippet,
+                                platform=platform["name"],
+                                country=country
+                            )
+                            
+                            if job_data:
+                                job_data["scrape_method"] = "brightdata_sdk"
+                                all_jobs.append(job_data)
+                                
+                        except Exception as e:
+                            logger.warning(f"Error parsing SDK result: {e}")
+                            continue
+                else:
+                    logger.error(f"Bright Data SDK search failed for {platform['name']}")
+                    
+            except Exception as e:
+                logger.error(f"Bright Data SDK error for {platform['name']}: {e}")
+                continue
+                
+    except Exception as e:
+        logger.error(f"Bright Data SDK client error: {e}")
+        return await scrape_jobs_with_brightdata(job_title, country, platforms, max_results)
+    
+    return all_jobs
+
 def generate_mock_jobs(count: int = 50) -> List[dict]:
     jobs = []
     countries = ["USA", "UK", "Germany"]
