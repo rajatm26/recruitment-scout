@@ -23,6 +23,13 @@ from bs4 import BeautifulSoup
 from fake_useragent import UserAgent
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+# Bright Data SDK
+try:
+    from brightdata import BrightDataClient
+    BRIGHTDATA_SDK_AVAILABLE = True
+except ImportError:
+    BRIGHTDATA_SDK_AVAILABLE = False
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -36,6 +43,9 @@ EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 # Apollo Config
 APOLLO_API_KEY = os.environ.get('APOLLO_API_KEY', '')
+
+# Bright Data Config
+BRIGHTDATA_API_KEY = os.environ.get('BRIGHTDATA_API_KEY', '')
 
 # Frontend URL for redirects
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://remote-hire-finder.preview.emergentagent.com')
