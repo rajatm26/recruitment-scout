@@ -1419,11 +1419,17 @@ class SettingsUpdate(BaseModel):
     apollo_api_key: Optional[str] = None
     smtp_email: Optional[str] = None
     smtp_password: Optional[str] = None
+    brightdata_api_key: Optional[str] = None
 
 @api_router.get("/settings")
 async def get_settings():
     """Get current integration settings and status"""
     settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    
+    # Check Bright Data configuration
+    brightdata_configured = bool(
+        (settings and settings.get("brightdata_api_key")) or BRIGHTDATA_API_KEY
+    )
     
     return {
         "apollo": {
@@ -1437,7 +1443,12 @@ async def get_settings():
         "job_scraping": {
             "configured": True,
             "platforms": list(JOB_PLATFORMS.keys()),
-            "method": "Google Search"
+            "method": "Bright Data SERP" if brightdata_configured else "Google Search"
+        },
+        "brightdata": {
+            "configured": brightdata_configured,
+            "api_key_set": bool(settings and settings.get("brightdata_api_key")),
+            "sdk_available": BRIGHTDATA_SDK_AVAILABLE
         },
         "openai": {
             "configured": bool(EMERGENT_LLM_KEY),
@@ -1456,6 +1467,8 @@ async def update_settings(settings: SettingsUpdate):
         update_data["smtp_email"] = settings.smtp_email
     if settings.smtp_password is not None:
         update_data["smtp_password"] = settings.smtp_password
+    if settings.brightdata_api_key is not None:
+        update_data["brightdata_api_key"] = settings.brightdata_api_key
     
     if update_data:
         update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
