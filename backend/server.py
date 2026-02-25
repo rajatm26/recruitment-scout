@@ -532,13 +532,20 @@ async def scrape_jobs_with_brightdata(
                     break
                 else:
                     logger.error(f"Bright Data API error: {response.status_code} - {response.text}")
+                    brightdata_failed = True
                     
             # Small delay between requests
             await asyncio.sleep(0.5)
             
         except Exception as e:
             logger.error(f"Bright Data scraping error for {platform['name']}: {e}")
+            brightdata_failed = True
             continue
+    
+    # Fallback to Google Search if Bright Data failed
+    if brightdata_failed or len(all_jobs) == 0:
+        logger.info("Bright Data failed or returned no results, falling back to Google Search")
+        return await scrape_google_jobs(job_title, country, platforms, max_results)
     
     return all_jobs
 
