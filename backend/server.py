@@ -490,10 +490,16 @@ async def scrape_jobs_with_brightdata(
                 logger.info(f"Bright Data response status: {response.status_code}")
                 
                 if response.status_code == 200:
-                    result = response.json()
+                    # Response might be JSON wrapper or raw HTML
+                    content_type = response.headers.get("content-type", "")
                     
-                    # Get the body content (HTML)
-                    body = result.get("body", "")
+                    try:
+                        result = response.json()
+                        # Get the body content (HTML) from JSON wrapper
+                        body = result.get("body", "")
+                    except:
+                        # Response is raw HTML
+                        body = response.text
                     
                     if body and len(body) > 100:
                         logger.info(f"Bright Data: Got HTML response, length: {len(body)}")
