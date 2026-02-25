@@ -652,35 +652,115 @@ def generate_mock_jobs(count: int = 50) -> List[dict]:
         jobs.append(job)
     return jobs
 
-def generate_mock_company(job: dict) -> dict:
-    icp_checks = [
-        job.get("company_size", "") in ["1-10", "11-50", "51-100", "101-200"],
-        True,  # Product company (we'll set it)
-        job.get("is_remote", True),
-        random.choice([True, False]),  # Funding signal
-        random.choice([True, False])   # Growth signal
-    ]
+def create_company_from_job(job: dict) -> dict:
+    """Create a company record from real scraped job data"""
+    
+    company_name = job.get("company_name", "Unknown Company")
+    
+    # Build website URL from company name if not available
+    clean_name = re.sub(r'[^a-zA-Z0-9]', '', company_name.lower())
+    website = f"https://www.{clean_name}.com"
+    
+    # Build LinkedIn URL
+    linkedin_slug = company_name.lower().replace(' ', '-').replace('.', '')
+    linkedin_url = f"https://linkedin.com/company/{linkedin_slug}"
+    
+    # Determine company size from job data
+    company_size = job.get("company_size", "Unknown")
+    
+    # ICP scoring based on real job data
+    icp_checks = []
+    icp_reasons = []
+    
+    # Check 1: Company size (1-200 employees preferred)
+    size_valid = company_size in ["1-10", "11-50", "51-100", "101-200"]
+    icp_checks.append(size_valid)
+    if size_valid:
+        icp_reasons.append(f"Size: {company_size} (target range)")
+    else:
+        icp_reasons.append(f"Size: {company_size}")
+    
+    # Check 2: Remote friendly (from job posting)
+    is_remote = job.get("is_remote", False)
+    icp_checks.append(is_remote)
+    if is_remote:
+        icp_reasons.append("Remote-friendly: Yes")
+    else:
+        icp_reasons.append("Remote-friendly: Unknown")
+    
+    # Check 3: Target country
+    country = job.get("country", "Unknown")
+    country_valid = country in ["USA", "UK", "Germany"]
+    icp_checks.append(country_valid)
+    if country_valid:
+        icp_reasons.append(f"Country: {country} (target market)")
+    else:
+        icp_reasons.append(f"Country: {country}")
+    
+    # Check 4: Has tech stack (indicates tech company)
+    tech_stack = job.get("tech_stack", [])
+    has_tech = len(tech_stack) > 0
+    icp_checks.append(has_tech)
+    if has_tech:
+        icp_reasons.append(f"Tech stack: {', '.join(tech_stack[:3])}")
+    else:
+        icp_reasons.append("Tech stack: Unknown")
+    
+    # Check 5: Active hiring (always true since we got job from search)
+    icp_checks.append(True)
+    icp_reasons.append("Actively hiring: Yes")
+    
     icp_score = sum(icp_checks)
+    is_qualified = icp_score >= 3
+    
+    # Detect industry from tech stack and job title
+    job_title = job.get("job_title", "").lower()
+    snippet = job.get("snippet", "").lower()
+    combined_text = f"{job_title} {snippet} {' '.join(tech_stack)}".lower()
+    
+    industry = "Technology"
+    if any(kw in combined_text for kw in ["fintech", "finance", "banking", "payment"]):
+        industry = "FinTech"
+    elif any(kw in combined_text for kw in ["health", "medical", "healthcare"]):
+        industry = "HealthTech"
+    elif any(kw in combined_text for kw in ["education", "learning", "edtech"]):
+        industry = "EdTech"
+    elif any(kw in combined_text for kw in ["ecommerce", "retail", "shop"]):
+        industry = "E-commerce"
+    elif any(kw in combined_text for kw in ["saas", "software", "platform"]):
+        industry = "SaaS"
+    elif any(kw in combined_text for kw in ["ai", "machine learning", "ml", "data science"]):
+        industry = "AI/ML"
+    elif any(kw in combined_text for kw in ["security", "cyber"]):
+        industry = "Cybersecurity"
+    elif any(kw in combined_text for kw in ["devops", "infrastructure", "cloud"]):
+        industry = "DevTools"
     
     return {
         "id": str(uuid.uuid4()),
-        "name": job["company_name"],
-        "website": f"https://www.{job['company_name'].lower().replace(' ', '')}.com",
-        "linkedin_url": f"https://linkedin.com/company/{job['company_name'].lower().replace(' ', '-')}",
-        "industry": random.choice(INDUSTRIES),
-        "company_size": job.get("company_size", "11-50"),
-        "location": job["location"],
-        "country": job["country"],
-        "company_type": "Product",
-        "is_scaling": random.choice([True, False]),
-        "is_remote_friendly": True,
-        "has_funding": random.choice([True, False]),
+        "name": company_name,
+        "website": website,
+        "linkedin_url": linkedin_url,
+        "industry": industry,
+        "company_size": company_size,
+        "location": job.get("location", "Unknown"),
+        "country": country,
+        "company_type": "Product",  # Assumed from tech hiring
+        "is_scaling": True,  # Hiring indicates growth
+        "is_remote_friendly": is_remote,
+        "has_funding": False,  # Unknown without enrichment
         "icp_score": icp_score,
-        "qualification_status": "Qualified" if icp_score >= 4 else "Disqualified",
-        "qualification_reason": f"ICP Score: {icp_score}/5 - {'Meets criteria' if icp_score >= 4 else 'Below threshold'}",
-        "tech_stack": job.get("tech_stack", []),
+        "qualification_status": "Qualified" if is_qualified else "Disqualified",
+        "qualification_reason": f"ICP Score: {icp_score}/5 - {'; '.join(icp_reasons)}",
+        "tech_stack": tech_stack,
+        "source_job_url": job.get("job_url", ""),
+        "source_platform": job.get("source_platform", ""),
         "created_at": datetime.now(timezone.utc).isoformat()
     }
+
+def generate_mock_company(job: dict) -> dict:
+    """DEPRECATED - Use create_company_from_job instead"""
+    return create_company_from_job(job)
 
 def generate_mock_decision_maker(company: dict) -> dict:
     first_name = random.choice(FIRST_NAMES)
