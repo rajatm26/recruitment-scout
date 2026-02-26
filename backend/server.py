@@ -915,6 +915,231 @@ async def get_dashboard_stats():
         }
     }
 
+# ============== LINKEDIN BACKGROUND SCRAPING ==============
+
+class LinkedInScrapeRequest(BaseModel):
+    job_titles: List[str] = ["Software Engineer", "Backend Engineer", "Frontend Engineer"]
+    countries: List[str] = ["USA", "UK", "Germany"]
+
+@api_router.post("/linkedin-scrape/trigger")
+async def trigger_linkedin_scrape(request: LinkedInScrapeRequest):
+    """Trigger background LinkedIn job scraping via Bright Data"""
+    
+    api_key = await get_brightdata_api_key()
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Bright Data API key not configured. Go to Settings to add it.")
+    
+    # Check if there's already a running scrape
+    existing = await db.linkedin_scrapes.find_one({"status": "running"})
+    if existing:
+        return {
+            "message": "A LinkedIn scrape is already running",
+            "scrape_id": existing["scrape_id"],
+            "started_at": existing["created_at"],
+            "status": "already_running"
+        }
+    
+    # Create scrape job record
+    scrape_id = str(uuid.uuid4())
+    scrape_job = {
+        "scrape_id": scrape_id,
+        "status": "running",
+        "job_titles": request.job_titles,
+        "countries": request.countries,
+        "snapshot_ids": [],
+        "jobs_found": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "completed_at": None
+    }
+    
+    await db.linkedin_scrapes.insert_one(scrape_job)
+    
+    # Trigger scrapes for each job title and country combination
+    dataset_id = BRIGHTDATA_DATASETS.get("linkedin_jobs", "gd_lpfll7v5hcqtkxl6l")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
+    }
+    
+    snapshot_ids = []
+    
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom",
+        "Germany": "Germany"
+    }
+    
+    async with httpx.AsyncClient(timeout=60.0) as http_client:
+        for country in request.countries[:2]:  # Limit to 2 countries to save credits
+            for job_title in request.job_titles[:2]:  # Limit to 2 job titles
+                location = country_locations.get(country, "United States")
+                keywords = quote_plus(f"{job_title} remote")
+                linkedin_url = f"https://www.linkedin.com/jobs/search/?keywords={keywords}&location={quote_plus(location)}&f_WT=2"
+                
+                trigger_url = f"https://api.brightdata.com/datasets/v3/trigger?dataset_id={dataset_id}&format=json&type=discover_new&discover_by=url"
+                
+                try:
+                    response = await http_client.post(
+                        trigger_url, 
+                        headers=headers, 
+                        json=[{"url": linkedin_url}]
+                    )
+                    
+                    if response.status_code == 200:
+                        result = response.json()
+                        snapshot_id = result.get("snapshot_id")
+                        if snapshot_id:
+                            snapshot_ids.append({
+                                "snapshot_id": snapshot_id,
+                                "job_title": job_title,
+                                "country": country,
+                                "status": "running"
+                            })
+                except Exception as e:
+                    logger.error(f"Error triggering LinkedIn scrape for {job_title} in {country}: {e}")
+    
+    # Update scrape job with snapshot IDs
+    await db.linkedin_scrapes.update_one(
+        {"scrape_id": scrape_id},
+        {"$set": {"snapshot_ids": snapshot_ids, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {
+        "message": f"LinkedIn scrape triggered successfully. {len(snapshot_ids)} jobs queued.",
+        "scrape_id": scrape_id,
+        "snapshot_count": len(snapshot_ids),
+        "status": "running",
+        "estimated_time": "2-5 minutes"
+    }
+
+@api_router.get("/linkedin-scrape/status")
+async def get_linkedin_scrape_status():
+    """Get status of current or latest LinkedIn scrape"""
+    
+    # Get the latest scrape job
+    scrape = await db.linkedin_scrapes.find_one(
+        {},
+        sort=[("created_at", -1)]
+    )
+    
+    if not scrape:
+        return {"status": "no_scrapes", "message": "No LinkedIn scrapes have been triggered yet"}
+    
+    scrape_id = scrape["scrape_id"]
+    
+    # If still running, check progress
+    if scrape["status"] == "running":
+        api_key = await get_brightdata_api_key()
+        if api_key:
+            headers = {"Authorization": f"Bearer {api_key}"}
+            
+            completed = 0
+            total_jobs = 0
+            
+            async with httpx.AsyncClient(timeout=30.0) as http_client:
+                for snap in scrape.get("snapshot_ids", []):
+                    snapshot_id = snap["snapshot_id"]
+                    
+                    try:
+                        status_url = f"https://api.brightdata.com/datasets/v3/progress/{snapshot_id}"
+                        status_response = await http_client.get(status_url, headers=headers)
+                        
+                        if status_response.status_code == 200:
+                            status_data = status_response.json()
+                            snap["status"] = status_data.get("status", "unknown")
+                            
+                            if snap["status"] == "ready":
+                                completed += 1
+                                # Fetch results
+                                results_url = f"https://api.brightdata.com/datasets/v3/snapshot/{snapshot_id}?format=json"
+                                results_response = await http_client.get(results_url, headers=headers)
+                                
+                                if results_response.status_code == 200:
+                                    results = results_response.json()
+                                    if isinstance(results, list):
+                                        # Save jobs to database
+                                        for item in results:
+                                            job_data = {
+                                                "id": str(uuid.uuid4()),
+                                                "company_name": item.get("company_name", item.get("company", "Unknown")),
+                                                "job_title": item.get("job_title", item.get("title", "Unknown")),
+                                                "job_url": item.get("url", item.get("job_url", "")),
+                                                "location": item.get("job_location", item.get("location", "")),
+                                                "country": snap.get("country", "USA"),
+                                                "posted_date": item.get("posted_date", "Recently"),
+                                                "tech_stack": [],
+                                                "is_remote": True,
+                                                "company_size": item.get("company_size", "Unknown"),
+                                                "source_platform": "LinkedIn Jobs",
+                                                "snippet": (item.get("job_description", "") or "")[:300],
+                                                "scrape_method": "brightdata_linkedin_background",
+                                                "scrape_id": scrape_id,
+                                                "created_at": datetime.now(timezone.utc).isoformat()
+                                            }
+                                            
+                                            # Upsert to avoid duplicates
+                                            await db.linkedin_jobs.update_one(
+                                                {"job_url": job_data["job_url"]},
+                                                {"$set": job_data},
+                                                upsert=True
+                                            )
+                                            total_jobs += 1
+                            elif snap["status"] == "failed":
+                                completed += 1
+                    except Exception as e:
+                        logger.error(f"Error checking snapshot {snapshot_id}: {e}")
+            
+            # Update scrape status
+            all_completed = completed == len(scrape.get("snapshot_ids", []))
+            
+            await db.linkedin_scrapes.update_one(
+                {"scrape_id": scrape_id},
+                {"$set": {
+                    "snapshot_ids": scrape.get("snapshot_ids", []),
+                    "jobs_found": total_jobs,
+                    "status": "completed" if all_completed else "running",
+                    "completed_at": datetime.now(timezone.utc).isoformat() if all_completed else None,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            scrape["status"] = "completed" if all_completed else "running"
+            scrape["jobs_found"] = total_jobs
+    
+    # Get count of LinkedIn jobs
+    linkedin_jobs_count = await db.linkedin_jobs.count_documents({})
+    
+    return {
+        "scrape_id": scrape["scrape_id"],
+        "status": scrape["status"],
+        "job_titles": scrape.get("job_titles", []),
+        "countries": scrape.get("countries", []),
+        "snapshots_total": len(scrape.get("snapshot_ids", [])),
+        "jobs_found": scrape.get("jobs_found", 0),
+        "linkedin_jobs_in_db": linkedin_jobs_count,
+        "created_at": scrape.get("created_at"),
+        "completed_at": scrape.get("completed_at")
+    }
+
+@api_router.get("/linkedin-scrape/jobs")
+async def get_linkedin_jobs(limit: int = Query(default=50, ge=1, le=200)):
+    """Get LinkedIn jobs from background scrapes"""
+    
+    jobs = await db.linkedin_jobs.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    
+    return {
+        "jobs": jobs,
+        "total": len(jobs)
+    }
+
+@api_router.delete("/linkedin-scrape/clear")
+async def clear_linkedin_scrapes():
+    """Clear all LinkedIn scrape data"""
+    await db.linkedin_scrapes.delete_many({})
+    await db.linkedin_jobs.delete_many({})
+    return {"message": "LinkedIn scrape data cleared"}
+
 # Job Search Endpoints
 @api_router.post("/jobs/search")
 async def search_jobs(
