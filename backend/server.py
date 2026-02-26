@@ -429,11 +429,129 @@ async def get_brightdata_zone():
     zone = (settings or {}).get("brightdata_zone") or "serp_api"
     return zone
 
-# Bright Data Dataset IDs for different scrapers
+# ============== SCRAPER CONFIGURATION ==============
+
+# Bright Data Dataset IDs (disabled - account not active)
 BRIGHTDATA_DATASETS = {
-    "linkedin_jobs": "gd_lpfll7v5hcqtkxl6l",  # LinkedIn Jobs Scraper
-    "indeed_jobs": "gd_l1viktl72eo2oknbzx",   # Indeed Jobs (if available)
+    "linkedin_jobs": "gd_lpfll7v5hcqtkxl6l",
+    "indeed_jobs": "gd_l1viktl72eo2oknbzx",
 }
+
+# SerpApi configuration for Google Jobs
+SERPAPI_BASE_URL = "https://serpapi.com/search"
+
+async def get_serpapi_key():
+    """Get SerpApi key from settings or env"""
+    settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
+    api_key = (settings or {}).get("serpapi_key") or os.environ.get("SERPAPI_KEY", "")
+    return api_key
+
+async def scrape_jobs_with_serpapi(
+    job_title: str,
+    country: str,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape jobs using SerpApi Google Jobs API"""
+    
+    api_key = await get_serpapi_key()
+    if not api_key:
+        logger.warning("SerpApi key not configured")
+        return []
+    
+    # Map country to location
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom",
+        "Germany": "Germany"
+    }
+    location = country_locations.get(country, "United States")
+    
+    all_jobs = []
+    
+    try:
+        # Build SerpApi request for Google Jobs
+        params = {
+            "engine": "google_jobs",
+            "q": f"{job_title} remote",
+            "location": location,
+            "api_key": api_key,
+            "num": min(max_results, 20)  # SerpApi limit
+        }
+        
+        logger.info(f"SerpApi: Searching for '{job_title}' remote jobs in {location}")
+        
+        async with httpx.AsyncClient(timeout=30.0) as http_client:
+            response = await http_client.get(SERPAPI_BASE_URL, params=params)
+            
+            logger.info(f"SerpApi response: {response.status_code}")
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                jobs_results = data.get("jobs_results", [])
+                logger.info(f"SerpApi: Got {len(jobs_results)} job results")
+                
+                for item in jobs_results[:max_results]:
+                    try:
+                        # Extract company name
+                        company_name = item.get("company_name", "Unknown Company")
+                        
+                        # Extract job title
+                        title = item.get("title", "Unknown Position")
+                        
+                        # Extract location
+                        job_location = item.get("location", location)
+                        
+                        # Detect tech stack from description
+                        description = item.get("description", "")
+                        detected_stack = []
+                        tech_keywords = ["python", "javascript", "react", "node", "java", "aws", "docker", "kubernetes", "sql", "typescript", "go", "rust"]
+                        for tech in tech_keywords:
+                            if tech.lower() in description.lower():
+                                detected_stack.append(tech.capitalize())
+                        
+                        # Build job URL
+                        job_url = item.get("share_link", "") or item.get("apply_link", "") or ""
+                        if not job_url:
+                            # Try to get from related links
+                            related = item.get("related_links", [])
+                            if related:
+                                job_url = related[0].get("link", "")
+                        
+                        job_data = {
+                            "id": str(uuid.uuid4()),
+                            "company_name": company_name,
+                            "job_title": title,
+                            "job_url": job_url,
+                            "location": job_location,
+                            "country": country,
+                            "posted_date": item.get("detected_extensions", {}).get("posted_at", "Recently"),
+                            "tech_stack": detected_stack[:5],
+                            "is_remote": "remote" in title.lower() or "remote" in job_location.lower(),
+                            "company_size": "Unknown",
+                            "source_platform": item.get("via", "Google Jobs"),
+                            "snippet": description[:300] if description else "",
+                            "scrape_method": "serpapi",
+                            "created_at": datetime.now(timezone.utc).isoformat()
+                        }
+                        all_jobs.append(job_data)
+                        
+                    except Exception as e:
+                        logger.warning(f"Error parsing SerpApi job: {e}")
+                        continue
+                        
+            elif response.status_code == 401:
+                logger.error("SerpApi: Invalid API key")
+            elif response.status_code == 429:
+                logger.error("SerpApi: Rate limit exceeded")
+            else:
+                logger.error(f"SerpApi error: {response.status_code} - {response.text[:200]}")
+                
+    except Exception as e:
+        logger.error(f"SerpApi scraping error: {e}")
+    
+    logger.info(f"SerpApi: Returning {len(all_jobs)} jobs")
+    return all_jobs
 
 async def scrape_linkedin_jobs_brightdata(
     job_title: str,
