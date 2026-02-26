@@ -979,6 +979,9 @@ async def trigger_linkedin_scrape(request: LinkedInScrapeRequest):
                 
                 trigger_url = f"https://api.brightdata.com/datasets/v3/trigger?dataset_id={dataset_id}&format=json&type=discover_new&discover_by=url"
                 
+                logger.info(f"Triggering LinkedIn scrape for '{job_title}' in {country}")
+                logger.info(f"URL: {linkedin_url}")
+                
                 try:
                     response = await http_client.post(
                         trigger_url, 
@@ -986,8 +989,11 @@ async def trigger_linkedin_scrape(request: LinkedInScrapeRequest):
                         json=[{"url": linkedin_url}]
                     )
                     
+                    logger.info(f"Bright Data trigger response: {response.status_code}")
+                    
                     if response.status_code == 200:
                         result = response.json()
+                        logger.info(f"Trigger result: {result}")
                         snapshot_id = result.get("snapshot_id")
                         if snapshot_id:
                             snapshot_ids.append({
