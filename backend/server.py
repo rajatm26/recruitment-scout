@@ -1979,6 +1979,7 @@ class SettingsUpdate(BaseModel):
     smtp_password: Optional[str] = None
     brightdata_api_key: Optional[str] = None
     brightdata_zone: Optional[str] = None
+    serpapi_key: Optional[str] = None
 
 @api_router.get("/settings")
 async def get_settings():
@@ -1990,6 +1991,17 @@ async def get_settings():
         (settings and settings.get("brightdata_api_key")) or BRIGHTDATA_API_KEY
     )
     brightdata_zone = (settings or {}).get("brightdata_zone") or "serp_api"
+    
+    # Check SerpApi configuration
+    serpapi_configured = bool(settings and settings.get("serpapi_key"))
+    
+    # Determine primary scraping method
+    if serpapi_configured:
+        scraping_method = "SerpApi Google Jobs"
+    elif brightdata_configured:
+        scraping_method = "Bright Data"
+    else:
+        scraping_method = "Google Search"
     
     return {
         "apollo": {
@@ -2003,7 +2015,11 @@ async def get_settings():
         "job_scraping": {
             "configured": True,
             "platforms": list(JOB_PLATFORMS.keys()),
-            "method": "Bright Data SERP" if brightdata_configured else "Google Search"
+            "method": scraping_method
+        },
+        "serpapi": {
+            "configured": serpapi_configured,
+            "api_key_set": bool(settings and settings.get("serpapi_key"))
         },
         "brightdata": {
             "configured": brightdata_configured,
@@ -2032,6 +2048,8 @@ async def update_settings(settings: SettingsUpdate):
         update_data["brightdata_api_key"] = settings.brightdata_api_key
     if settings.brightdata_zone is not None:
         update_data["brightdata_zone"] = settings.brightdata_zone
+    if settings.serpapi_key is not None:
+        update_data["serpapi_key"] = settings.serpapi_key
     
     if update_data:
         update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
