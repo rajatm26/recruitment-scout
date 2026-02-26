@@ -685,30 +685,35 @@ async def scrape_jobs_with_brightdata(
     platforms: List[str] = None,
     max_results: int = 10
 ) -> List[dict]:
-    """Scrape job listings using Bright Data scrapers"""
-    
-    api_key = await get_brightdata_api_key()
-    if not api_key:
-        logger.warning("Bright Data API key not configured, falling back to Google scraping")
-        return await scrape_google_jobs(job_title, country, platforms, max_results)
+    """Scrape job listings using available scrapers (SerpApi > Bright Data > Google)"""
     
     if platforms is None:
         platforms = list(JOB_PLATFORMS.keys())
     
     all_jobs = []
     
-    # Try LinkedIn Jobs Scraper first (async - will trigger but not wait too long)
-    if "linkedin" in platforms:
+    # Try SerpApi first (Google Jobs - includes LinkedIn, Indeed, etc.)
+    serpapi_key = await get_serpapi_key()
+    if serpapi_key:
+        serpapi_jobs = await scrape_jobs_with_serpapi(job_title, country, max_results)
+        all_jobs.extend(serpapi_jobs)
+        logger.info(f"Got {len(serpapi_jobs)} jobs from SerpApi Google Jobs")
+        
+        if all_jobs:
+            return all_jobs
+    
+    # Try Bright Data LinkedIn scraper (if configured and active)
+    brightdata_key = await get_brightdata_api_key()
+    if brightdata_key and "linkedin" in platforms:
         linkedin_jobs = await scrape_linkedin_jobs_brightdata(job_title, country, min(max_results, 20))
         all_jobs.extend(linkedin_jobs)
-        logger.info(f"Got {len(linkedin_jobs)} jobs from LinkedIn via Bright Data")
+        logger.info(f"Got {len(linkedin_jobs)} jobs from Bright Data LinkedIn")
+        
+        if all_jobs:
+            return all_jobs
     
-    # If we got jobs from LinkedIn, return them
-    if all_jobs:
-        return all_jobs
-    
-    # Fallback to Google Search for all platforms (faster, more reliable for demo)
-    logger.info("No jobs from Bright Data LinkedIn, falling back to Google Search")
+    # Fallback to Google Search for all platforms (free, but rate limited)
+    logger.info("Falling back to Google Search scraping")
     return await scrape_google_jobs(job_title, country, platforms, max_results)
 
 async def scrape_jobs_with_brightdata_sdk(
