@@ -282,6 +282,88 @@ export default function JobSearch() {
         </div>
       </div>
 
+      {/* LinkedIn Background Scraper Card */}
+      <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6 mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
+              <Linkedin className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-blue-900">LinkedIn Jobs Scraper</h3>
+              <p className="text-sm text-blue-700">
+                {linkedinStatus?.status === "running" 
+                  ? "Scraping in progress... (2-5 min)" 
+                  : linkedinStatus?.status === "completed"
+                    ? `${linkedinStatus.jobs_found || linkedinJobs.length} jobs collected`
+                    : "Powered by Bright Data - High quality LinkedIn job data"
+                }
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {linkedinStatus?.status === "running" && (
+              <div className="flex items-center gap-2 text-blue-700">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="text-sm">Processing...</span>
+              </div>
+            )}
+            {linkedinStatus?.status === "completed" && (
+              <div className="flex items-center gap-2 text-green-600">
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="text-sm">Complete</span>
+              </div>
+            )}
+            <Button
+              onClick={triggerLinkedinScrape}
+              disabled={linkedinScraping || linkedinStatus?.status === "running"}
+              variant={linkedinStatus?.status === "running" ? "outline" : "default"}
+              className="gap-2"
+              data-testid="trigger-linkedin-scrape-btn"
+            >
+              {linkedinScraping ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : linkedinStatus?.status === "running" ? (
+                <Clock className="w-4 h-4" />
+              ) : (
+                <Linkedin className="w-4 h-4" />
+              )}
+              {linkedinScraping 
+                ? "Starting..." 
+                : linkedinStatus?.status === "running" 
+                  ? "In Progress" 
+                  : "Scrape LinkedIn"
+              }
+            </Button>
+          </div>
+        </div>
+        
+        {/* LinkedIn Jobs Preview */}
+        {linkedinJobs.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-blue-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-blue-900">
+                Recent LinkedIn Jobs ({linkedinJobs.length})
+              </span>
+              <Button variant="ghost" size="sm" onClick={fetchLinkedinStatus} className="text-blue-700">
+                <RefreshCw className="w-3 h-3 mr-1" />
+                Refresh
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              {linkedinJobs.slice(0, 6).map((job, idx) => (
+                <div key={idx} className="bg-white rounded-lg p-3 text-sm">
+                  <p className="font-medium text-blue-900 truncate">{job.company_name}</p>
+                  <p className="text-blue-700 truncate">{job.job_title}</p>
+                  <p className="text-xs text-blue-500">{job.location}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Results Table */}
       <div className="table-container">
         <div className="table-header">
