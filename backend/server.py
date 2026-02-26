@@ -1002,6 +1002,8 @@ async def trigger_linkedin_scrape(request: LinkedInScrapeRequest):
                                 "country": country,
                                 "status": "running"
                             })
+                    else:
+                        logger.error(f"Bright Data trigger error: {response.status_code} - {response.text[:500]}")
                 except Exception as e:
                     logger.error(f"Error triggering LinkedIn scrape for {job_title} in {country}: {e}")
     
