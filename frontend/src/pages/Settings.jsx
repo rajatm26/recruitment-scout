@@ -209,6 +209,70 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* SerpApi - Google Jobs */}
+        <Card className="border-2 border-green-200 bg-green-50/30">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                  <Search className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">SerpApi - Google Jobs</CardTitle>
+                  <CardDescription>Recommended - Fast & Reliable job scraping</CardDescription>
+                </div>
+              </div>
+              <StatusBadge 
+                connected={settings?.serpapi?.configured} 
+                label={settings?.serpapi?.configured ? "Active" : "Not Configured"} 
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="serpapi-key">API Key</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Input
+                    id="serpapi-key"
+                    type={showSerpapiKey ? "text" : "password"}
+                    placeholder={settings?.serpapi?.configured ? "••••••••••••••••" : "Enter your SerpApi key"}
+                    value={serpapiKey}
+                    onChange={(e) => setSerpapiKey(e.target.value)}
+                    data-testid="serpapi-key-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSerpapiKey(!showSerpapiKey)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showSerpapiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <Button onClick={saveSerpapiKey} disabled={saving} data-testid="save-serpapi-key-btn">
+                  {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : "Save"}
+                </Button>
+              </div>
+            </div>
+            <div className="p-3 bg-green-100/50 rounded-lg text-sm">
+              <p className="font-medium mb-1 text-green-900">Why SerpApi?</p>
+              <ul className="list-disc list-inside text-green-800 space-y-1">
+                <li>100 free searches per month</li>
+                <li>Aggregates jobs from LinkedIn, Indeed, Glassdoor & more</li>
+                <li>Fast, reliable, no rate limits</li>
+                <li>Get your key at <a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener noreferrer" className="text-green-600 underline font-medium">serpapi.com</a></li>
+              </ul>
+            </div>
+            {settings?.serpapi?.configured && (
+              <div className="p-3 bg-green-100 border border-green-300 rounded-lg text-sm">
+                <p className="text-green-800">
+                  <strong>Active:</strong> Job searches will use SerpApi Google Jobs for best results.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Bright Data SERP API */}
         <Card>
           <CardHeader className="pb-3">
