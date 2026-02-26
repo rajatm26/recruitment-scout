@@ -27,7 +27,11 @@ import {
   Calendar,
   Briefcase,
   Filter,
-  Globe
+  Globe,
+  Linkedin,
+  Loader2,
+  CheckCircle2,
+  Clock
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -68,6 +72,11 @@ export default function JobSearch() {
   const [searching, setSearching] = useState(false);
   const [searchSource, setSearchSource] = useState("");
   
+  // LinkedIn scrape state
+  const [linkedinScraping, setLinkedinScraping] = useState(false);
+  const [linkedinStatus, setLinkedinStatus] = useState(null);
+  const [linkedinJobs, setLinkedinJobs] = useState([]);
+  
   // Filters
   const [selectedCountries, setSelectedCountries] = useState(["USA", "UK", "Germany"]);
   const [selectedPlatforms, setSelectedPlatforms] = useState(PLATFORMS.map(p => p.key));
@@ -85,9 +94,33 @@ export default function JobSearch() {
     }
   };
 
+  const fetchLinkedinStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/linkedin-scrape/status`);
+      setLinkedinStatus(response.data);
+      
+      if (response.data.linkedin_jobs_in_db > 0) {
+        const jobsResponse = await axios.get(`${API}/linkedin-scrape/jobs?limit=50`);
+        setLinkedinJobs(jobsResponse.data.jobs || []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch LinkedIn status:", error);
+    }
+  };
+
   useEffect(() => {
     fetchJobs();
+    fetchLinkedinStatus();
   }, []);
+
+  // Poll LinkedIn status when scraping
+  useEffect(() => {
+    let interval;
+    if (linkedinStatus?.status === "running") {
+      interval = setInterval(fetchLinkedinStatus, 10000); // Check every 10 seconds
+    }
+    return () => clearInterval(interval);
+  }, [linkedinStatus?.status]);
 
   const searchJobs = async () => {
     setSearching(true);
@@ -101,12 +134,32 @@ export default function JobSearch() {
       const response = await axios.post(`${API}/jobs/search?${params.toString()}`);
       setJobs(response.data.jobs || []);
       setSearchSource(response.data.source || "google_search");
-      toast.success(`Found ${response.data.total} job listings via ${response.data.source === 'google_search' ? 'Google Search' : 'Mock Data'}`);
+      toast.success(`Found ${response.data.total} job listings`);
     } catch (error) {
       toast.error("Search failed - using fallback data");
       console.error(error);
     } finally {
       setSearching(false);
+    }
+  };
+
+  const triggerLinkedinScrape = async () => {
+    setLinkedinScraping(true);
+    try {
+      const response = await axios.post(`${API}/linkedin-scrape/trigger`, {
+        job_titles: ["Software Engineer", "Backend Engineer", "Full Stack Developer"],
+        countries: selectedCountries
+      });
+      
+      toast.success(response.data.message);
+      setLinkedinStatus({ status: "running", ...response.data });
+      
+      // Start polling
+      setTimeout(fetchLinkedinStatus, 5000);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to trigger LinkedIn scrape");
+    } finally {
+      setLinkedinScraping(false);
     }
   };
 
