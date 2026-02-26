@@ -43,6 +43,8 @@ export default function Settings() {
   const [brightdataKey, setBrightdataKey] = useState("");
   const [showBrightdataKey, setShowBrightdataKey] = useState(false);
   const [brightdataZone, setBrightdataZone] = useState("");
+  const [serpapiKey, setSerpapiKey] = useState("");
+  const [showSerpapiKey, setShowSerpapiKey] = useState(false);
 
   const fetchSettings = async () => {
     setLoading(true);
@@ -63,6 +65,25 @@ export default function Settings() {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  const saveSerpapiKey = async () => {
+    if (!serpapiKey.trim()) {
+      toast.error("Please enter SerpApi key");
+      return;
+    }
+    
+    setSaving(true);
+    try {
+      await axios.post(`${API}/settings`, { serpapi_key: serpapiKey });
+      toast.success("SerpApi key saved!");
+      setSerpapiKey("");
+      fetchSettings();
+    } catch (error) {
+      toast.error("Failed to save SerpApi key");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const saveApolloKey = async () => {
     if (!apolloKey.trim()) {
