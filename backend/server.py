@@ -510,13 +510,35 @@ async def scrape_jobs_with_serpapi(
                             if tech.lower() in description.lower():
                                 detected_stack.append(tech.capitalize())
                         
-                        # Build job URL
-                        job_url = item.get("share_link", "") or item.get("apply_link", "") or ""
+                        # Build job URL - prioritize actual job links over Google redirects
+                        job_url = ""
+                        
+                        # 1. Try apply_options first (contains direct apply links)
+                        apply_options = item.get("apply_options", [])
+                        if apply_options and len(apply_options) > 0:
+                            job_url = apply_options[0].get("link", "")
+                        
+                        # 2. Try related_links
                         if not job_url:
-                            # Try to get from related links
                             related = item.get("related_links", [])
-                            if related:
+                            if related and len(related) > 0:
                                 job_url = related[0].get("link", "")
+                        
+                        # 3. Try share_link (Google Jobs link)
+                        if not job_url:
+                            job_url = item.get("share_link", "")
+                        
+                        # 4. Try job_id to build Google Jobs link
+                        if not job_url:
+                            job_id = item.get("job_id", "")
+                            if job_id:
+                                job_url = f"https://www.google.com/search?ibp=htl;jobs&q={quote_plus(title)}&htidocid={job_id}"
+                        
+                        # Get the source platform
+                        via = item.get("via", "Google Jobs")
+                        # Clean up "via " prefix if present
+                        if via.startswith("via "):
+                            via = via[4:]
                         
                         job_data = {
                             "id": str(uuid.uuid4()),
@@ -529,7 +551,7 @@ async def scrape_jobs_with_serpapi(
                             "tech_stack": detected_stack[:5],
                             "is_remote": "remote" in title.lower() or "remote" in job_location.lower(),
                             "company_size": "Unknown",
-                            "source_platform": item.get("via", "Google Jobs"),
+                            "source_platform": via,
                             "snippet": description[:300] if description else "",
                             "scrape_method": "serpapi",
                             "created_at": datetime.now(timezone.utc).isoformat()
