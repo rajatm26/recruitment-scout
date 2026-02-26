@@ -457,14 +457,20 @@ export default function JobSearch() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => window.open(job.job_url, '_blank')}
-                        data-testid={`view-job-${job.id}`}
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </Button>
+                      {job.job_url ? (
+                        <a 
+                          href={job.job_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-muted transition-colors"
+                          data-testid={`view-job-${job.id}`}
+                          title="Open job listing"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No link</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
