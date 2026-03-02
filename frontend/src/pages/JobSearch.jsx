@@ -457,15 +457,18 @@ export default function JobSearch() {
             )}
             {/* Active filters */}
             {jobs.length > 0 && (
-              <div className="flex items-center gap-1 ml-2">
+              <div className="flex items-center gap-1 ml-2 flex-wrap">
                 <span className="text-xs text-muted-foreground">Filters:</span>
                 {selectedCountries.map(c => (
                   <span key={c} className="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">
                     {c}
                   </span>
                 ))}
-                <span className="text-xs text-muted-foreground ml-1">
-                  ({selectedPlatforms.length} platforms)
+                <span className="text-xs text-muted-foreground">
+                  • {selectedPlatforms.length} platforms
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  • {selectedCompanySizes.length === COMPANY_SIZES.length ? "All sizes" : `${selectedCompanySizes.length} sizes`}
                 </span>
               </div>
             )}
