@@ -278,6 +278,43 @@ export default function JobSearch() {
             </div>
           </div>
 
+          {/* Company Size Filter */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-sm font-medium">Company Size (ICP)</label>
+              <div className="flex gap-1">
+                <button 
+                  onClick={selectAllCompanySizes}
+                  className="text-xs text-primary hover:underline"
+                >
+                  All
+                </button>
+                <span className="text-xs text-muted-foreground">|</span>
+                <button 
+                  onClick={clearCompanySizes}
+                  className="text-xs text-primary hover:underline"
+                >
+                  None
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {COMPANY_SIZES.map(size => (
+                <div key={size.value} className="flex items-center gap-1.5">
+                  <Checkbox
+                    id={`size-${size.value}`}
+                    checked={selectedCompanySizes.includes(size.value)}
+                    onCheckedChange={() => toggleCompanySize(size.value)}
+                    data-testid={`filter-size-${size.value}`}
+                  />
+                  <label htmlFor={`size-${size.value}`} className="text-xs cursor-pointer">
+                    {size.label}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Job Count */}
           <div>
             <label className="text-sm font-medium mb-2 block">Results per Country</label>
