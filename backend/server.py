@@ -1438,6 +1438,19 @@ async def search_jobs(
         unique_jobs = [j for j in unique_jobs if j.get("country") in countries]
         logger.info(f"Filtered to {len(unique_jobs)} jobs in countries: {countries}")
     
+    # Filter by company sizes (ICP filter)
+    all_size_options = ["1-10", "11-50", "51-100", "101-200", "201-500", "501+"]
+    if company_sizes and len(company_sizes) > 0 and len(company_sizes) < len(all_size_options):
+        # Only filter if not all sizes are selected
+        filtered_by_size = []
+        for job in unique_jobs:
+            job_size = job.get("company_size", "Unknown")
+            # Include if size matches selected sizes, or if size is unknown (can't filter)
+            if job_size in company_sizes or job_size == "Unknown" or job_size == "":
+                filtered_by_size.append(job)
+        unique_jobs = filtered_by_size
+        logger.info(f"Filtered to {len(unique_jobs)} jobs matching company sizes: {company_sizes}")
+    
     # Limit results
     unique_jobs = unique_jobs[:count]
     
