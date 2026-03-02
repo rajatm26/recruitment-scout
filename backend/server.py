@@ -1380,22 +1380,31 @@ async def search_jobs(
             seen_urls.add(job["job_url"])
             unique_jobs.append(job)
     
-    # Filter by selected platforms if specified
-    if platforms and len(platforms) > 0:
+    # Filter by selected platforms if specified (skip if all platforms selected)
+    all_platform_keys = ["linkedin", "indeed", "wellfound", "remoteok", "remoterocketship", "eurotechjobs", "talenthubstaff", "theirstack"]
+    
+    if platforms and len(platforms) > 0 and len(platforms) < len(all_platform_keys):
+        # Only filter if not all platforms are selected
         # Map platform keys to display names for matching
         platform_names = {
-            "linkedin": ["linkedin", "linkedin jobs"],
+            "linkedin": ["linkedin", "linkedin jobs", "li"],
             "indeed": ["indeed"],
             "wellfound": ["wellfound", "angellist"],
-            "remoteok": ["remoteok", "remote ok"],
+            "remoteok": ["remoteok", "remote ok", "remote.co"],
             "remoterocketship": ["remoterocketship", "remote rocketship"],
             "eurotechjobs": ["eurotechjobs", "eurotech"],
             "talenthubstaff": ["talenthubstaff", "talent hub"],
             "theirstack": ["theirstack", "their stack"],
             "glassdoor": ["glassdoor"],
             "monster": ["monster"],
-            "ziprecruiter": ["ziprecruiter"],
+            "ziprecruiter": ["ziprecruiter", "zip recruiter"],
             "dice": ["dice"],
+            "builtin": ["builtin", "built in"],
+            "stackoverflow": ["stackoverflow", "stack overflow"],
+            "greenhouse": ["greenhouse"],
+            "lever": ["lever"],
+            "workday": ["workday"],
+            "jobvite": ["jobvite"],
         }
         
         # Build list of allowed platform names
@@ -1414,12 +1423,14 @@ async def search_jobs(
             # Check if source matches any allowed platform
             if any(ap in source for ap in allowed_platforms):
                 filtered_jobs.append(job)
-            # Also include if no specific platform filter matches (Google Jobs aggregates)
-            elif "google" in source.lower() or source == "":
+            # Include jobs from "Google Jobs" or unknown sources
+            elif "google" in source or source == "" or source == "google jobs":
                 filtered_jobs.append(job)
         
         unique_jobs = filtered_jobs
         logger.info(f"Filtered to {len(unique_jobs)} jobs matching platforms: {platforms}")
+    else:
+        logger.info(f"All platforms selected - showing all {len(unique_jobs)} jobs")
     
     # Filter by selected countries
     if countries and len(countries) > 0:
