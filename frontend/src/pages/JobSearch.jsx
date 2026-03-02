@@ -59,11 +59,12 @@ const PLATFORMS = [
 ];
 
 const COMPANY_SIZES = [
-  { value: "all", label: "All Sizes" },
-  { value: "1-10", label: "1-10" },
-  { value: "11-50", label: "11-50" },
-  { value: "51-100", label: "51-100" },
-  { value: "101-200", label: "101-200" },
+  { value: "1-10", label: "1-10 employees" },
+  { value: "11-50", label: "11-50 employees" },
+  { value: "51-100", label: "51-100 employees" },
+  { value: "101-200", label: "101-200 employees" },
+  { value: "201-500", label: "201-500 employees" },
+  { value: "501+", label: "501+ employees" },
 ];
 
 export default function JobSearch() {
@@ -80,6 +81,7 @@ export default function JobSearch() {
   // Filters
   const [selectedCountries, setSelectedCountries] = useState(["USA", "UK", "Germany"]);
   const [selectedPlatforms, setSelectedPlatforms] = useState(PLATFORMS.map(p => p.key));
+  const [selectedCompanySizes, setSelectedCompanySizes] = useState(COMPANY_SIZES.map(s => s.value));
   const [jobCount, setJobCount] = useState(20);
 
   const fetchJobs = async () => {
