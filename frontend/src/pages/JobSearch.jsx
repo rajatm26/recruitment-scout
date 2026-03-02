@@ -130,6 +130,7 @@ export default function JobSearch() {
       const params = new URLSearchParams();
       selectedCountries.forEach(c => params.append('countries', c));
       selectedPlatforms.forEach(p => params.append('platforms', p));
+      selectedCompanySizes.forEach(s => params.append('company_sizes', s));
       params.append('count', jobCount.toString());
       params.append('use_google_search', 'true');
       
@@ -141,8 +142,11 @@ export default function JobSearch() {
         ? "all platforms" 
         : `${selectedPlatforms.length} platforms`;
       const countriesText = selectedCountries.join(", ");
+      const sizesText = selectedCompanySizes.length === COMPANY_SIZES.length
+        ? "all sizes"
+        : `${selectedCompanySizes.length} sizes`;
       
-      toast.success(`Found ${response.data.total} jobs from ${platformsText} in ${countriesText}`);
+      toast.success(`Found ${response.data.total} jobs from ${platformsText} in ${countriesText} (${sizesText})`);
     } catch (error) {
       toast.error("Search failed - please try again");
       console.error(error);
