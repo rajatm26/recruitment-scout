@@ -134,9 +134,15 @@ export default function JobSearch() {
       const response = await axios.post(`${API}/jobs/search?${params.toString()}`);
       setJobs(response.data.jobs || []);
       setSearchSource(response.data.source || "google_search");
-      toast.success(`Found ${response.data.total} job listings`);
+      
+      const platformsText = selectedPlatforms.length === PLATFORMS.length 
+        ? "all platforms" 
+        : `${selectedPlatforms.length} platforms`;
+      const countriesText = selectedCountries.join(", ");
+      
+      toast.success(`Found ${response.data.total} jobs from ${platformsText} in ${countriesText}`);
     } catch (error) {
-      toast.error("Search failed - using fallback data");
+      toast.error("Search failed - please try again");
       console.error(error);
     } finally {
       setSearching(false);
