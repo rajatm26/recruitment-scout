@@ -373,7 +373,7 @@ export default function JobSearch() {
       {/* Results Table */}
       <div className="table-container">
         <div className="table-header">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <h3 className="table-title" data-testid="jobs-count">
               Job Listings ({jobs.length})
             </h3>
