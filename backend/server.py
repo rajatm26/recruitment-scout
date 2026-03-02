@@ -1363,6 +1363,52 @@ async def search_jobs(
             seen_urls.add(job["job_url"])
             unique_jobs.append(job)
     
+    # Filter by selected platforms if specified
+    if platforms and len(platforms) > 0:
+        # Map platform keys to display names for matching
+        platform_names = {
+            "linkedin": ["linkedin", "linkedin jobs"],
+            "indeed": ["indeed"],
+            "wellfound": ["wellfound", "angellist"],
+            "remoteok": ["remoteok", "remote ok"],
+            "remoterocketship": ["remoterocketship", "remote rocketship"],
+            "eurotechjobs": ["eurotechjobs", "eurotech"],
+            "talenthubstaff": ["talenthubstaff", "talent hub"],
+            "theirstack": ["theirstack", "their stack"],
+            "glassdoor": ["glassdoor"],
+            "monster": ["monster"],
+            "ziprecruiter": ["ziprecruiter"],
+            "dice": ["dice"],
+        }
+        
+        # Build list of allowed platform names
+        allowed_platforms = set()
+        for p in platforms:
+            p_lower = p.lower()
+            if p_lower in platform_names:
+                allowed_platforms.update(platform_names[p_lower])
+            else:
+                allowed_platforms.add(p_lower)
+        
+        # Filter jobs by platform
+        filtered_jobs = []
+        for job in unique_jobs:
+            source = job.get("source_platform", "").lower()
+            # Check if source matches any allowed platform
+            if any(ap in source for ap in allowed_platforms):
+                filtered_jobs.append(job)
+            # Also include if no specific platform filter matches (Google Jobs aggregates)
+            elif "google" in source.lower() or source == "":
+                filtered_jobs.append(job)
+        
+        unique_jobs = filtered_jobs
+        logger.info(f"Filtered to {len(unique_jobs)} jobs matching platforms: {platforms}")
+    
+    # Filter by selected countries
+    if countries and len(countries) > 0:
+        unique_jobs = [j for j in unique_jobs if j.get("country") in countries]
+        logger.info(f"Filtered to {len(unique_jobs)} jobs in countries: {countries}")
+    
     # Limit results
     unique_jobs = unique_jobs[:count]
     
