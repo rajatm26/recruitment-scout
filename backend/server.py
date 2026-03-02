@@ -1299,6 +1299,7 @@ async def search_jobs(
     countries: List[str] = Query(default=["USA", "UK", "Germany"]),
     job_titles: List[str] = Query(default=None),
     platforms: List[str] = Query(default=None),
+    company_sizes: List[str] = Query(default=None),
     use_google_search: bool = Query(default=True),
     use_brightdata: bool = Query(default=True),
     count: int = Query(default=30, ge=1, le=100)
