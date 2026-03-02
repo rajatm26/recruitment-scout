@@ -191,6 +191,22 @@ export default function JobSearch() {
     );
   };
 
+  const toggleCompanySize = (size) => {
+    setSelectedCompanySizes(prev => 
+      prev.includes(size) 
+        ? prev.filter(s => s !== size)
+        : [...prev, size]
+    );
+  };
+
+  const selectAllCompanySizes = () => {
+    setSelectedCompanySizes(COMPANY_SIZES.map(s => s.value));
+  };
+
+  const clearCompanySizes = () => {
+    setSelectedCompanySizes([]);
+  };
+
   const platformColors = {
     "LinkedIn Jobs": "bg-blue-100 text-blue-700",
     "Indeed": "bg-purple-100 text-purple-700",
