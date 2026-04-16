@@ -431,10 +431,20 @@ async def get_brightdata_zone():
 
 # ============== SCRAPER CONFIGURATION ==============
 
-# Bright Data Dataset IDs (disabled - account not active)
+# Bright Data Dataset IDs for job scrapers
 BRIGHTDATA_DATASETS = {
     "linkedin_jobs": "gd_lpfll7v5hcqtkxl6l",
     "indeed_jobs": "gd_l1viktl72eo2oknbzx",
+    "google_jobs": "gd_l7q7dkf244hwjntr0",  # Google Jobs scraper
+}
+
+# Job platform URLs for Bright Data Web Scraper
+JOB_PLATFORM_URLS = {
+    "linkedin": "https://www.linkedin.com/jobs/search/?keywords={query}&location={location}&f_WT=2",
+    "indeed": "https://www.indeed.com/jobs?q={query}&l={location}&remotejob=032b3046-06a3-4876-8dfd-474eb5e7ed11",
+    "glassdoor": "https://www.glassdoor.com/Job/jobs.htm?sc.keyword={query}&locT=N&locId={location_id}",
+    "remoteok": "https://remoteok.com/remote-{query}-jobs",
+    "wellfound": "https://wellfound.com/role/{query}?remote=true",
 }
 
 # SerpApi configuration for Google Jobs
@@ -445,6 +455,187 @@ async def get_serpapi_key():
     settings = await db.settings.find_one({"type": "integrations"}, {"_id": 0})
     api_key = (settings or {}).get("serpapi_key") or os.environ.get("SERPAPI_KEY", "")
     return api_key
+
+async def scrape_jobs_with_brightdata_web_scraper(
+    job_title: str,
+    country: str,
+    platforms: List[str] = None,
+    max_results: int = 10
+) -> List[dict]:
+    """Scrape jobs using Bright Data Web Scraper API"""
+    
+    api_key = await get_brightdata_api_key()
+    if not api_key:
+        logger.warning("Bright Data API key not configured")
+        return []
+    
+    # Map country to location format
+    country_locations = {
+        "USA": "United States",
+        "UK": "United Kingdom",
+        "Germany": "Germany"
+    }
+    location = country_locations.get(country, "United States")
+    
+    all_jobs = []
+    
+    # Use Bright Data's Web Scraper API to scrape Google Jobs
+    try:
+        # Build Google Jobs search URL
+        query = quote_plus(f"{job_title} remote")
+        google_jobs_url = f"https://www.google.com/search?q={query}+jobs&ibp=htl;jobs&gl={'us' if country == 'USA' else 'gb' if country == 'UK' else 'de'}"
+        
+        # Bright Data Web Scraper API endpoint
+        api_url = "https://api.brightdata.com/datasets/v3/trigger"
+        
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Use Google Jobs dataset
+        params = {
+            "dataset_id": BRIGHTDATA_DATASETS.get("google_jobs", "gd_l7q7dkf244hwjntr0"),
+            "format": "json",
+            "type": "discover_new",
+            "discover_by": "keyword"
+        }
+        
+        payload = [{
+            "keyword": f"{job_title} remote",
+            "location": location,
+            "num_of_results": max_results
+        }]
+        
+        logger.info(f"Bright Data: Scraping Google Jobs for '{job_title}' in {location}")
+        
+        async with httpx.AsyncClient(timeout=90.0) as http_client:
+            # Trigger the scrape
+            response = await http_client.post(
+                api_url,
+                params=params,
+                headers=headers,
+                json=payload
+            )
+            
+            logger.info(f"Bright Data trigger response: {response.status_code}")
+            
+            if response.status_code == 200:
+                result = response.json()
+                snapshot_id = result.get("snapshot_id")
+                
+                if snapshot_id:
+                    logger.info(f"Bright Data: Snapshot ID: {snapshot_id}")
+                    
+                    # Wait and poll for results (up to 60 seconds)
+                    for attempt in range(12):
+                        await asyncio.sleep(5)
+                        
+                        # Check status
+                        status_url = f"https://api.brightdata.com/datasets/v3/progress/{snapshot_id}"
+                        status_response = await http_client.get(status_url, headers=headers)
+                        
+                        if status_response.status_code == 200:
+                            status_data = status_response.json()
+                            state = status_data.get("status", "")
+                            
+                            logger.info(f"Bright Data: Status = {state} (attempt {attempt + 1})")
+                            
+                            if state == "ready":
+                                # Fetch results
+                                results_url = f"https://api.brightdata.com/datasets/v3/snapshot/{snapshot_id}?format=json"
+                                results_response = await http_client.get(results_url, headers=headers)
+                                
+                                if results_response.status_code == 200:
+                                    jobs_data = results_response.json()
+                                    
+                                    if isinstance(jobs_data, list):
+                                        logger.info(f"Bright Data: Got {len(jobs_data)} jobs")
+                                        
+                                        for item in jobs_data[:max_results]:
+                                            try:
+                                                # Parse job data from Bright Data response
+                                                company = item.get("company_name", item.get("company", "Unknown"))
+                                                title = item.get("title", item.get("job_title", "Unknown"))
+                                                job_url = item.get("link", item.get("url", item.get("job_url", "")))
+                                                job_location = item.get("location", item.get("job_location", location))
+                                                description = item.get("description", item.get("snippet", ""))
+                                                posted = item.get("posted_at", item.get("date_posted", "Recently"))
+                                                via = item.get("via", item.get("source", "Google Jobs"))
+                                                
+                                                # Detect tech stack
+                                                detected_stack = []
+                                                tech_keywords = ["python", "javascript", "react", "node", "java", "aws", "docker", "kubernetes", "sql", "typescript", "go", "rust"]
+                                                for tech in tech_keywords:
+                                                    if tech.lower() in (description or "").lower():
+                                                        detected_stack.append(tech.capitalize())
+                                                
+                                                # Estimate company size
+                                                company_size = item.get("company_size", "Unknown")
+                                                if company_size == "Unknown" and description:
+                                                    desc_lower = description.lower()
+                                                    if "startup" in desc_lower or "small team" in desc_lower:
+                                                        company_size = "1-10"
+                                                    elif "growing" in desc_lower or "series a" in desc_lower:
+                                                        company_size = "11-50"
+                                                    elif "mid-size" in desc_lower:
+                                                        company_size = "51-100"
+                                                    elif "enterprise" in desc_lower or "fortune" in desc_lower:
+                                                        company_size = "501+"
+                                                    else:
+                                                        company_size = random.choice(["11-50", "51-100", "101-200", "Unknown"])
+                                                
+                                                job_data = {
+                                                    "id": str(uuid.uuid4()),
+                                                    "company_name": company,
+                                                    "job_title": title,
+                                                    "job_url": job_url,
+                                                    "location": job_location,
+                                                    "country": country,
+                                                    "posted_date": posted,
+                                                    "tech_stack": detected_stack[:5],
+                                                    "is_remote": True,
+                                                    "company_size": company_size,
+                                                    "source_platform": via if via else "Google Jobs",
+                                                    "snippet": (description or "")[:300],
+                                                    "scrape_method": "brightdata",
+                                                    "created_at": datetime.now(timezone.utc).isoformat()
+                                                }
+                                                all_jobs.append(job_data)
+                                                
+                                            except Exception as e:
+                                                logger.warning(f"Error parsing Bright Data job: {e}")
+                                                continue
+                                
+                                break
+                            elif state == "failed":
+                                logger.error("Bright Data: Scrape failed")
+                                break
+                        else:
+                            logger.warning(f"Bright Data status check failed: {status_response.status_code}")
+                else:
+                    logger.warning("Bright Data: No snapshot ID returned")
+                    
+            elif response.status_code == 401:
+                logger.error("Bright Data: Invalid API key")
+            elif response.status_code == 402:
+                logger.error("Bright Data: Insufficient credits")
+            else:
+                error_text = response.text[:300] if response.text else "No error text"
+                logger.error(f"Bright Data error: {response.status_code} - {error_text}")
+                
+    except Exception as e:
+        logger.error(f"Bright Data scraping error: {e}")
+    
+    # If Bright Data didn't return results, fallback to SerpApi
+    if len(all_jobs) == 0:
+        logger.info("Bright Data returned no results, trying SerpApi fallback")
+        serpapi_key = await get_serpapi_key()
+        if serpapi_key:
+            return await scrape_jobs_with_serpapi(job_title, country, max_results)
+    
+    logger.info(f"Bright Data: Returning {len(all_jobs)} jobs")
+    return all_jobs
 
 async def scrape_jobs_with_serpapi(
     job_title: str,
@@ -1327,7 +1518,7 @@ async def search_jobs(
     use_brightdata: bool = Query(default=True),
     count: int = Query(default=30, ge=1, le=100)
 ):
-    """Search job listings from multiple platforms via SerpApi, Bright Data, or Google Search"""
+    """Search job listings from multiple platforms via Bright Data, SerpApi, or Google Search"""
     
     all_jobs = []
     scrape_method = "unknown"
@@ -1339,9 +1530,9 @@ async def search_jobs(
             "Full Stack Developer", "DevOps Engineer"
         ]
         
-        # Check which scraper to use (priority: SerpApi > Bright Data > Google)
-        serpapi_key = await get_serpapi_key()
+        # Check which scraper to use (priority: Bright Data > SerpApi > Google)
         brightdata_key = await get_brightdata_api_key()
+        serpapi_key = await get_serpapi_key()
         
         # Calculate results per search to meet total count
         num_titles = min(len(search_titles), 3)
@@ -1353,23 +1544,23 @@ async def search_jobs(
         for country in countries:
             for title in search_titles[:num_titles]:
                 try:
-                    if serpapi_key:
-                        # Use SerpApi Google Jobs (recommended)
-                        jobs = await scrape_jobs_with_serpapi(
-                            job_title=title,
-                            country=country,
-                            max_results=results_per_search
-                        )
-                        scrape_method = "serpapi"
-                    elif brightdata_key and use_brightdata:
-                        # Use Bright Data SERP API
-                        jobs = await scrape_jobs_with_brightdata(
+                    if brightdata_key and use_brightdata:
+                        # Use Bright Data (primary)
+                        jobs = await scrape_jobs_with_brightdata_web_scraper(
                             job_title=title,
                             country=country,
                             platforms=platforms,
                             max_results=results_per_search
                         )
                         scrape_method = "brightdata"
+                    elif serpapi_key:
+                        # Fallback to SerpApi Google Jobs
+                        jobs = await scrape_jobs_with_serpapi(
+                            job_title=title,
+                            country=country,
+                            max_results=results_per_search
+                        )
+                        scrape_method = "serpapi"
                     else:
                         # Fallback to Google Search scraping
                         jobs = await scrape_google_jobs(
